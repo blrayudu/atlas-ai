@@ -1,7 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { getBusinessSettings } from "@/lib/settings/repository";
+import { useState } from "react";
 import type { AIMessage } from "@/lib/ai/types";
 import type { DemoLead } from "@/lib/demo/types";
 
@@ -9,10 +8,9 @@ type WidgetMessage = AIMessage & { id: string };
 
 const STARTER = "Hi! I’m Atlas, the AI receptionist. How can I help you today?";
 
-export default function WidgetClient() {
-  const business = useMemo(() => getBusinessSettings(), []);
+export default function WidgetClient({ widgetKey }: { widgetKey: string }) {
   const [messages, setMessages] = useState<WidgetMessage[]>([
-    { id: "welcome", role: "assistant", content: business.greeting || STARTER },
+    { id: "welcome", role: "assistant", content: widgetKey ? STARTER : "This Atlas widget is not configured yet." },
   ]);
   const [input, setInput] = useState("");
   const [lead, setLead] = useState<Partial<DemoLead>>({});
@@ -20,7 +18,7 @@ export default function WidgetClient() {
 
   const send = async () => {
     const message = input.trim();
-    if (!message || typing) return;
+    if (!message || typing || !widgetKey) return;
 
     const user: WidgetMessage = { id: crypto.randomUUID(), role: "user", content: message };
     const nextMessages = [...messages, user];
@@ -30,10 +28,10 @@ export default function WidgetClient() {
     setTyping(true);
 
     try {
-      const response = await fetch("/api/ai/receptionist", {
+      const response = await fetch("/api/widget/receptionist", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history, lead, business }),
+        body: JSON.stringify({ widgetKey, message, history, lead }),
       });
       const result = (await response.json()) as { reply?: string; lead?: Partial<DemoLead>; error?: string };
       if (!response.ok) throw new Error(result.error || "Request failed");
@@ -56,7 +54,7 @@ export default function WidgetClient() {
   return (
     <main className="flex h-screen min-h-[520px] flex-col bg-zinc-950 text-zinc-100">
       <header className="border-b border-zinc-800 bg-zinc-900 px-4 py-3">
-        <p className="text-sm font-semibold">{business.businessName || "Atlas AI"}</p>
+        <p className="text-sm font-semibold">Atlas AI</p>
         <p className="mt-0.5 text-xs text-emerald-400">● AI receptionist online</p>
       </header>
 
@@ -83,14 +81,15 @@ export default function WidgetClient() {
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => { if (event.key === "Enter") void send(); }}
-            placeholder="Ask Atlas anything…"
+            placeholder={widgetKey ? "Ask Atlas anything…" : "Widget not configured"}
             aria-label="Message Atlas"
-            className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none placeholder:text-zinc-600 focus:border-cyan-400"
+            disabled={!widgetKey}
+            className="min-w-0 flex-1 rounded-xl border border-zinc-700 bg-zinc-950 px-3 py-2.5 text-sm outline-none placeholder:text-zinc-600 focus:border-cyan-400 disabled:opacity-50"
           />
           <button
             type="button"
             onClick={() => void send()}
-            disabled={!input.trim() || typing}
+            disabled={!input.trim() || typing || !widgetKey}
             className="rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Send

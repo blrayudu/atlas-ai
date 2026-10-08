@@ -3,8 +3,10 @@
   if (!script || document.getElementById("atlas-ai-widget")) return;
 
   const configuredUrl = script.getAttribute("data-atlas-url");
+  const widgetKey = script.getAttribute("data-atlas-widget-key");
   const atlasUrl = configuredUrl || new URL(script.src).origin;
-  const iframeUrl = `${atlasUrl.replace(/\/$/, "")}/widget`;
+  const iframeUrl = new URL(`${atlasUrl.replace(/\/$/, "")}/widget`);
+  if (widgetKey) iframeUrl.searchParams.set("key", widgetKey);
 
   const button = document.createElement("button");
   button.type = "button";
@@ -28,7 +30,7 @@
   const frame = document.createElement("iframe");
   frame.id = "atlas-ai-widget";
   frame.title = "Atlas AI receptionist";
-  frame.src = iframeUrl;
+  frame.src = iframeUrl.toString();
   frame.setAttribute("allow", "clipboard-write");
   Object.assign(frame.style, {
     position: "fixed",

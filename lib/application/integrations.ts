@@ -8,7 +8,9 @@ function getConfiguredCalendarProvider(): IntegrationProvider {
 
 function getConfiguredNotificationProvider(): IntegrationProvider {
   const provider = process.env.ATLAS_NOTIFICATION_PROVIDER?.trim();
-  return provider === "whatsapp" ? "whatsapp" : "mock";
+  if (provider === "whatsapp") return "whatsapp";
+  if (provider === "email") return "email";
+  return "mock";
 }
 
 export async function bookAppointment(

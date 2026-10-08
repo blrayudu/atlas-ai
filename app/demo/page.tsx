@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { runReceptionist, scoreDemoLead } from "@/lib/demo/engine";
+import { saveLead } from "@/lib/leads/repository";
 import type { DemoConversation, DemoLead } from "@/lib/demo/types";
 
 const STORAGE_KEY = "atlas-demo-state";
@@ -72,29 +73,41 @@ export default function DemoPage() {
       createdAt: new Date().toISOString(),
     };
 
-    window.localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({ lead: newLead }),
-    );
+    saveLead(newLead);
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lead: newLead }));
     setSaved(true);
   };
 
   const simulateBooking = () => {
     if (!saved) return;
+    const appointmentId = `appointment-${Date.now()}`;
+    const bookedLead: DemoLead = {
+      id: lead.id as string,
+      name: lead.name as string,
+      contact: lead.contact as string,
+      service: lead.service as string,
+      preferredTime: lead.preferredTime as string,
+      notes: "Captured through Atlas receptionist demo.",
+      status: "BOOKED",
+      score,
+      createdAt: lead.createdAt as string,
+    };
+    saveLead(bookedLead);
     window.localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
-        lead: { ...lead, status: "BOOKED", score },
+        lead: bookedLead,
         appointment: {
-          id: `appointment-${Date.now()}`,
-          leadId: `demo-${Date.now()}`,
-          name: lead.name,
-          service: lead.service,
-          preferredTime: lead.preferredTime,
+          id: appointmentId,
+          leadId: bookedLead.id,
+          name: bookedLead.name,
+          service: bookedLead.service,
+          preferredTime: bookedLead.preferredTime,
           createdAt: new Date().toISOString(),
         },
       }),
     );
+    setLead(bookedLead);
     setBooked(true);
   };
 
@@ -105,93 +118,32 @@ export default function DemoPage() {
           <div>
             <p className="text-sm font-medium text-cyan-400">ATLAS AI · LIVE DEMO</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Your AI receptionist, in action.</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">
-              Test a deterministic dental-clinic receptionist. No paid AI API is being used.
-            </p>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-400">Test a deterministic dental-clinic receptionist. No paid AI API is being used.</p>
           </div>
-          <div className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm">
-            <span className="text-zinc-500">Demo mode</span>
-            <span className="ml-2 font-medium text-emerald-400">● Active</span>
-          </div>
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900 px-4 py-3 text-sm"><span className="text-zinc-500">Demo mode</span><span className="ml-2 font-medium text-emerald-400">● Active</span></div>
         </header>
 
         <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
           <section className="flex min-h-[650px] flex-col overflow-hidden rounded-3xl border border-zinc-800 bg-zinc-900/70 shadow-2xl shadow-black/20">
-            <div className="border-b border-zinc-800 px-5 py-4">
-              <p className="font-medium">BrightSmile Dental Clinic</p>
-              <p className="text-xs text-zinc-500">Atlas receptionist · online</p>
-            </div>
-
+            <div className="border-b border-zinc-800 px-5 py-4"><p className="font-medium">BrightSmile Dental Clinic</p><p className="text-xs text-zinc-500">Atlas receptionist · online</p></div>
             <div className="flex-1 space-y-4 overflow-y-auto p-5">
-              {messages.map((message) => (
-                <div key={message.id} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}>
-                  <div className={message.role === "user" ? "max-w-[82%] rounded-2xl rounded-br-md bg-cyan-500 px-4 py-3 text-sm text-zinc-950" : "max-w-[82%] rounded-2xl rounded-bl-md border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm leading-6 text-zinc-200"}>
-                    {message.content}
-                  </div>
-                </div>
-              ))}
+              {messages.map((message) => <div key={message.id} className={message.role === "user" ? "flex justify-end" : "flex justify-start"}><div className={message.role === "user" ? "max-w-[82%] rounded-2xl rounded-br-md bg-cyan-500 px-4 py-3 text-sm text-zinc-950" : "max-w-[82%] rounded-2xl rounded-bl-md border border-zinc-800 bg-zinc-950 px-4 py-3 text-sm leading-6 text-zinc-200"}>{message.content}</div></div>)}
               {isTyping && <div className="text-sm text-zinc-500">Atlas is typing…</div>}
             </div>
-
             <div className="border-t border-zinc-800 p-4">
-              <div className="mb-3 flex flex-wrap gap-2">
-                {quickReplies.map((reply) => (
-                  <button key={reply} onClick={() => sendMessage(reply)} className="rounded-full border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300">
-                    {reply}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => event.key === "Enter" && sendMessage()} placeholder="Type your message…" aria-label="Message Atlas" className="min-w-0 flex-1 rounded-2xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm outline-none placeholder:text-zinc-600 focus:border-cyan-400" />
-                <button onClick={() => sendMessage()} disabled={!input.trim() || isTyping} className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40">
-                  Send
-                </button>
-              </div>
+              <div className="mb-3 flex flex-wrap gap-2">{quickReplies.map((reply) => <button key={reply} onClick={() => sendMessage(reply)} className="rounded-full border border-zinc-700 px-3 py-1.5 text-xs text-zinc-300 transition hover:border-cyan-400 hover:text-cyan-300">{reply}</button>)}</div>
+              <div className="flex gap-2"><input value={input} onChange={(event) => setInput(event.target.value)} onKeyDown={(event) => event.key === "Enter" && sendMessage()} placeholder="Type your message…" aria-label="Message Atlas" className="min-w-0 flex-1 rounded-2xl border border-zinc-700 bg-zinc-950 px-4 py-3 text-sm outline-none placeholder:text-zinc-600 focus:border-cyan-400" /><button onClick={() => sendMessage()} disabled={!input.trim() || isTyping} className="rounded-2xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:cursor-not-allowed disabled:opacity-40">Send</button></div>
             </div>
           </section>
 
           <aside className="space-y-4">
             <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5">
               <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Lead qualification</p>
-              <div className="mt-4 flex items-end justify-between">
-                <div>
-                  <p className="text-3xl font-semibold">{score}</p>
-                  <p className="text-xs text-zinc-500">lead score</p>
-                </div>
-                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${ready ? "bg-orange-500/15 text-orange-300" : "bg-zinc-800 text-zinc-400"}`}>
-                  {ready ? "HOT" : "QUALIFYING"}
-                </span>
-              </div>
-              <div className="mt-5 space-y-3 text-sm">
-                {[
-                  ["Name", lead.name],
-                  ["Contact", lead.contact],
-                  ["Intent", lead.service],
-                  ["Preferred time", lead.preferredTime],
-                ].map(([label, value]) => (
-                  <div key={label} className="flex justify-between gap-4 border-b border-zinc-800 pb-2">
-                    <span className="text-zinc-500">{label}</span>
-                    <span className="text-right text-zinc-200">{value || "Pending"}</span>
-                  </div>
-                ))}
-              </div>
+              <div className="mt-4 flex items-end justify-between"><div><p className="text-3xl font-semibold">{score}</p><p className="text-xs text-zinc-500">lead score</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${ready ? "bg-orange-500/15 text-orange-300" : "bg-zinc-800 text-zinc-400"}`}>{booked ? "BOOKED" : ready ? "HOT" : "QUALIFYING"}</span></div>
+              <div className="mt-5 space-y-3 text-sm">{[["Name", lead.name], ["Contact", lead.contact], ["Intent", lead.service], ["Preferred time", lead.preferredTime]].map(([label, value]) => <div key={label} className="flex justify-between gap-4 border-b border-zinc-800 pb-2"><span className="text-zinc-500">{label}</span><span className="text-right text-zinc-200">{value || "Pending"}</span></div>)}</div>
             </section>
-
-            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5">
-              <p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Actions</p>
-              <button onClick={createLead} disabled={!ready || saved} className="mt-4 w-full rounded-2xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-40">
-                {saved ? "Lead captured ✓" : "Create qualified lead"}
-              </button>
-              <button onClick={simulateBooking} disabled={!saved || booked} className="mt-2 w-full rounded-2xl border border-zinc-700 px-4 py-3 text-sm font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40">
-                {booked ? "Appointment simulated ✓" : "Simulate appointment"}
-              </button>
-              {saved && <p className="mt-3 text-xs leading-5 text-emerald-400">Lead saved locally. M3 will turn this into the proper lead engine.</p>}
-            </section>
-
-            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5 text-sm text-zinc-400">
-              <p className="font-medium text-zinc-200">Try saying</p>
-              <p className="mt-2 leading-6">“I’m Lokesh, I need teeth whitening tomorrow evening. You can reach me at 9876543210.”</p>
-            </section>
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5"><p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Actions</p><button onClick={createLead} disabled={!ready || saved} className="mt-4 w-full rounded-2xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-40">{saved ? "Lead captured ✓" : "Create qualified lead"}</button><button onClick={simulateBooking} disabled={!saved || booked} className="mt-2 w-full rounded-2xl border border-zinc-700 px-4 py-3 text-sm font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40">{booked ? "Appointment simulated ✓" : "Simulate appointment"}</button>{saved && <p className="mt-3 text-xs leading-5 text-emerald-400">Lead saved locally. Open Leads to inspect the pipeline.</p>}</section>
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5 text-sm text-zinc-400"><p className="font-medium text-zinc-200">Try saying</p><p className="mt-2 leading-6">“I’m Lokesh, I need teeth whitening tomorrow evening. You can reach me at 9876543210.”</p></section>
           </aside>
         </div>
       </div>

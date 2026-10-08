@@ -1,0 +1,1 @@
+Lead domain and prototype repository for M3. Keep external persistence behind this module so Supabase can replace the local implementation later.

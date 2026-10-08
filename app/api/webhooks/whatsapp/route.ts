@@ -5,8 +5,11 @@ import {
   verifyWhatsAppSignature,
 } from "@/lib/integrations/whatsapp-webhook";
 import { processWhatsAppInboundMessage } from "@/lib/infrastructure/supabase/whatsapp";
+import { checkRateLimit, getClientKey, rateLimitResponse } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
+
+const RATE_LIMIT = { windowMs: 60_000, maxRequests: 60 };
 
 export async function GET(request: NextRequest) {
   try {
@@ -26,9 +29,15 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const result = checkRateLimit(getClientKey(request, "webhook-whatsapp"), RATE_LIMIT);
+  if (!result.allowed) return rateLimitResponse(result.retryAfter);
+
   try {
     const { appSecret, phoneNumberId } = getWhatsAppWebhookConfig();
     const rawBody = await request.text();
+    if (rawBody.length > 256_000) {
+      return NextResponse.json({ error: "Webhook payload is too large." }, { status: 413 });
+    }
 
     if (!verifyWhatsAppSignature(rawBody, request.headers.get("x-hub-signature-256"), appSecret)) {
       return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });

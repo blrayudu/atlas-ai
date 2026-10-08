@@ -34,7 +34,7 @@ const detectTime = (message: string) => {
 };
 
 const detectName = (message: string) => {
-  const match = message.match(/(?:i am|i'm|my name is|this is)\s+([a-z][a-z .'-]{1,40})/i);
+  const match = message.match(/(?:i am|i'm|my name is|this is)\s+([a-z][a-z'-]*(?:\s+[a-z][a-z'-]*)?)(?=\s*(?:,|\.|;|\b(?:and|i|my|you|please|need|want)\b|$))/i);
   return match?.[1]?.trim().replace(/\s+/g, " ");
 };
 

@@ -9,6 +9,21 @@ const WINDOW_MS = 60_000;
 const MAX_REQUESTS = 30;
 const requestLog = new Map<string, number[]>();
 
+type WidgetContext = {
+  widget_allowed_origins: string[] | null;
+  business_id: string;
+  business_name: string;
+  industry: string | null;
+  website: string | null;
+  phone: string | null;
+  email: string | null;
+  timezone: string | null;
+  receptionist_name: string | null;
+  instructions: string | null;
+  qualification_services: string[] | null;
+  qualification_questions: string[] | null;
+};
+
 function isRateLimited(key: string) {
   const now = Date.now();
   const recent = (requestLog.get(key) || []).filter((timestamp) => now - timestamp < WINDOW_MS);
@@ -48,9 +63,10 @@ export async function POST(request: NextRequest) {
     }
 
     const supabase = await createSupabaseServerClient();
-    const { data: context, error } = await supabase
+    const { data, error } = await supabase
       .rpc("get_widget_context", { widget_key: widgetKey })
       .maybeSingle();
+    const context = data as WidgetContext | null;
 
     if (error || !context) {
       return NextResponse.json({ error: "Widget is not configured." }, { status: 404 });

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const plans = [
   {
     name: "Starter",
@@ -25,8 +27,8 @@ export default function PricingPage() {
     <main className="min-h-screen bg-[#07080a] px-6 py-10 text-zinc-100 lg:px-8">
       <div className="mx-auto max-w-7xl">
         <nav className="flex items-center justify-between">
-          <a href="/" className="flex items-center gap-3 font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm text-zinc-950">A</span>Atlas AI</a>
-          <a href="/demo" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950">Try the demo</a>
+          <Link href="/" className="flex items-center gap-3 font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm text-zinc-950">A</span>Atlas AI</Link>
+          <Link href="/demo" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950">Try the demo</Link>
         </nav>
 
         <section className="py-24 text-center">
@@ -45,12 +47,12 @@ export default function PricingPage() {
               <ul className="mt-8 space-y-3 border-t border-white/10 pt-6 text-sm text-zinc-300">
                 {plan.features.map((feature) => <li key={feature}>✓ {feature}</li>)}
               </ul>
-              <a href="/demo" className="mt-8 block rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold transition hover:bg-white/[0.06]">Explore the demo</a>
+              <Link href="/demo" className="mt-8 block rounded-xl border border-white/10 px-4 py-3 text-center text-sm font-semibold transition hover:bg-white/[0.06]">Explore the demo</Link>
             </article>
           ))}
         </section>
 
-        <div className="py-16 text-center text-sm text-zinc-600"><a href="/">← Back to Atlas</a></div>
+        <div className="py-16 text-center text-sm text-zinc-600"><Link href="/">← Back to Atlas</Link></div>
       </div>
     </main>
   );

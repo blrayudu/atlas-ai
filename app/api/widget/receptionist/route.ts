@@ -4,10 +4,9 @@ import { buildReceptionistInput, generateReceptionistResponse } from "@/lib/appl
 import type { AIMessage } from "@/lib/ai/types";
 import { DEFAULT_BUSINESS_SETTINGS } from "@/lib/settings/types";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientKey, rateLimitResponse } from "@/lib/security/rate-limit";
 
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 30;
-const requestLog = new Map<string, number[]>();
+const RATE_LIMIT = { windowMs: 60_000, maxRequests: 30 };
 
 type WidgetContext = {
   widget_allowed_origins: string[] | null;
@@ -24,18 +23,6 @@ type WidgetContext = {
   qualification_questions: string[] | null;
 };
 
-function isRateLimited(key: string) {
-  const now = Date.now();
-  const recent = (requestLog.get(key) || []).filter((timestamp) => now - timestamp < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) {
-    requestLog.set(key, recent);
-    return true;
-  }
-  recent.push(now);
-  requestLog.set(key, recent);
-  return false;
-}
-
 function originAllowed(request: NextRequest, allowedOrigins: string[]) {
   if (allowedOrigins.length === 0) return true;
   const origin = request.headers.get("origin");
@@ -43,10 +30,8 @@ function originAllowed(request: NextRequest, allowedOrigins: string[]) {
 }
 
 export async function POST(request: NextRequest) {
-  const rateLimitKey = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  if (isRateLimited(rateLimitKey)) {
-    return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
-  }
+  const result = checkRateLimit(getClientKey(request, "widget-receptionist"), RATE_LIMIT);
+  if (!result.allowed) return rateLimitResponse(result.retryAfter);
 
   try {
     const body = (await request.json()) as {
@@ -102,11 +87,11 @@ export async function POST(request: NextRequest) {
       qualificationQuestions: context.qualification_questions || [],
     };
 
-    const result = await generateReceptionistResponse(
+    const response = await generateReceptionistResponse(
       buildReceptionistInput({ message, history, lead: body.lead, business }),
     );
 
-    return NextResponse.json(result);
+    return NextResponse.json(response);
   } catch {
     return NextResponse.json({ error: "Unable to process the widget request." }, { status: 500 });
   }

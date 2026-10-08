@@ -2,28 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { buildReceptionistInput, generateReceptionistResponse } from "@/lib/application/ai-receptionist";
 import { DEFAULT_BUSINESS_SETTINGS } from "@/lib/settings/types";
 import type { AIMessage } from "@/lib/ai/types";
+import { checkRateLimit, getClientKey, rateLimitResponse } from "@/lib/security/rate-limit";
 
-const WINDOW_MS = 60_000;
-const MAX_REQUESTS = 30;
-const requestLog = new Map<string, number[]>();
-
-function isRateLimited(key: string) {
-  const now = Date.now();
-  const recent = (requestLog.get(key) || []).filter((timestamp) => now - timestamp < WINDOW_MS);
-  if (recent.length >= MAX_REQUESTS) {
-    requestLog.set(key, recent);
-    return true;
-  }
-  recent.push(now);
-  requestLog.set(key, recent);
-  return false;
-}
+const RATE_LIMIT = { windowMs: 60_000, maxRequests: 30 };
 
 export async function POST(request: NextRequest) {
-  const rateLimitKey = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "anonymous";
-  if (isRateLimited(rateLimitKey)) {
-    return NextResponse.json({ error: "Too many requests. Please try again shortly." }, { status: 429 });
-  }
+  const result = checkRateLimit(getClientKey(request, "ai-receptionist"), RATE_LIMIT);
+  if (!result.allowed) return rateLimitResponse(result.retryAfter);
 
   try {
     const body = (await request.json()) as {
@@ -47,11 +32,11 @@ export async function POST(request: NextRequest) {
       : [];
 
     const business = body.business || DEFAULT_BUSINESS_SETTINGS;
-    const result = await generateReceptionistResponse(
+    const response = await generateReceptionistResponse(
       buildReceptionistInput({ message, history, lead: body.lead, business }),
     );
 
-    return NextResponse.json(result);
+    return NextResponse.json(response);
   } catch {
     return NextResponse.json({ error: "Unable to process the receptionist request." }, { status: 500 });
   }

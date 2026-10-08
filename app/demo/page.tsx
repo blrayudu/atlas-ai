@@ -4,19 +4,21 @@ import { useMemo, useState } from "react";
 import { runReceptionist, scoreDemoLead } from "@/lib/demo/engine";
 import { saveLead } from "@/lib/leads/repository";
 import { getConversation, saveConversation } from "@/lib/conversations/repository";
+import { getBusinessSettings } from "@/lib/settings/repository";
 import type { Conversation } from "@/lib/conversations/types";
 import type { DemoConversation, DemoLead } from "@/lib/demo/types";
 
 const STORAGE_KEY = "atlas-demo-state";
 const CONVERSATION_ID = "demo-brightsmile";
 
-const starterMessage: DemoConversation = {
-  id: "welcome",
-  role: "assistant",
-  content:
-    "Hi! I’m Atlas, the clinic’s AI receptionist. I can answer questions, understand what you need, and help prepare an appointment. What can I help you with today?",
-  createdAt: new Date().toISOString(),
-};
+function getStarterMessage(): DemoConversation {
+  return {
+    id: "welcome",
+    role: "assistant",
+    content: getBusinessSettings().greeting,
+    createdAt: new Date().toISOString(),
+  };
+}
 
 const quickReplies = ["I need a teeth cleaning", "How much does it cost?", "What are your timings?"];
 
@@ -35,7 +37,7 @@ function conversationFromMessages(messages: DemoConversation[], lead?: Partial<D
 }
 
 export default function DemoPage() {
-  const [messages, setMessages] = useState<DemoConversation[]>([starterMessage]);
+  const [messages, setMessages] = useState<DemoConversation[]>(() => [getStarterMessage()]);
   const [input, setInput] = useState("");
   const [lead, setLead] = useState<Partial<DemoLead>>({});
   const [isTyping, setIsTyping] = useState(false);
@@ -138,7 +140,7 @@ export default function DemoPage() {
   };
 
   const resetDemo = () => {
-    const fresh = [starterMessage];
+    const fresh = [getStarterMessage()];
     setMessages(fresh);
     setInput("");
     setLead({});

@@ -3,9 +3,12 @@
 import { useMemo, useState } from "react";
 import { runReceptionist, scoreDemoLead } from "@/lib/demo/engine";
 import { saveLead } from "@/lib/leads/repository";
+import { getConversation, saveConversation } from "@/lib/conversations/repository";
+import type { Conversation } from "@/lib/conversations/types";
 import type { DemoConversation, DemoLead } from "@/lib/demo/types";
 
 const STORAGE_KEY = "atlas-demo-state";
+const CONVERSATION_ID = "demo-brightsmile";
 
 const starterMessage: DemoConversation = {
   id: "welcome",
@@ -17,6 +20,20 @@ const starterMessage: DemoConversation = {
 
 const quickReplies = ["I need a teeth cleaning", "How much does it cost?", "What are your timings?"];
 
+function conversationFromMessages(messages: DemoConversation[], lead?: Partial<DemoLead>, status: Conversation["status"] = "OPEN"): Conversation {
+  const now = messages.at(-1)?.createdAt ?? new Date().toISOString();
+  return {
+    id: CONVERSATION_ID,
+    title: lead?.name ? `${lead.name} · BrightSmile` : "BrightSmile visitor",
+    contact: lead?.contact ?? "",
+    leadId: lead?.id,
+    status,
+    messages,
+    createdAt: messages[0]?.createdAt ?? now,
+    updatedAt: now,
+  };
+}
+
 export default function DemoPage() {
   const [messages, setMessages] = useState<DemoConversation[]>([starterMessage]);
   const [input, setInput] = useState("");
@@ -27,6 +44,10 @@ export default function DemoPage() {
 
   const score = useMemo(() => scoreDemoLead(lead), [lead]);
   const ready = Boolean(lead.name && lead.contact && lead.service && lead.preferredTime);
+
+  const persistConversation = (nextMessages: DemoConversation[], nextLead = lead, status: Conversation["status"] = "OPEN") => {
+    saveConversation(conversationFromMessages(nextMessages, nextLead, status));
+  };
 
   const sendMessage = (value = input) => {
     const message = value.trim();
@@ -40,21 +61,23 @@ export default function DemoPage() {
     };
 
     const result = runReceptionist({ message, lead });
+    const messagesAfterUser = [...messages, userMessage];
     setInput("");
-    setMessages((current) => [...current, userMessage]);
+    setMessages(messagesAfterUser);
+    persistConversation(messagesAfterUser, lead);
     setIsTyping(true);
 
     window.setTimeout(() => {
+      const assistantMessage: DemoConversation = {
+        id: crypto.randomUUID(),
+        role: "assistant",
+        content: result.reply,
+        createdAt: new Date().toISOString(),
+      };
+      const nextMessages = [...messagesAfterUser, assistantMessage];
       setLead(result.lead);
-      setMessages((current) => [
-        ...current,
-        {
-          id: crypto.randomUUID(),
-          role: "assistant",
-          content: result.reply,
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      setMessages(nextMessages);
+      persistConversation(nextMessages, result.lead, result.lead.name && result.lead.contact ? "QUALIFIED" : "OPEN");
       setIsTyping(false);
     }, 550);
   };
@@ -75,7 +98,9 @@ export default function DemoPage() {
 
     saveLead(newLead);
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ lead: newLead }));
+    setLead(newLead);
     setSaved(true);
+    persistConversation(messages, newLead, "QUALIFIED");
   };
 
   const simulateBooking = () => {
@@ -109,6 +134,19 @@ export default function DemoPage() {
     );
     setLead(bookedLead);
     setBooked(true);
+    persistConversation(messages, bookedLead, "BOOKED");
+  };
+
+  const resetDemo = () => {
+    const fresh = [starterMessage];
+    setMessages(fresh);
+    setInput("");
+    setLead({});
+    setSaved(false);
+    setBooked(false);
+    window.localStorage.removeItem(STORAGE_KEY);
+    const existing = getConversation(CONVERSATION_ID);
+    if (existing) window.localStorage.removeItem("atlas-conversations");
   };
 
   return (
@@ -142,7 +180,7 @@ export default function DemoPage() {
               <div className="mt-4 flex items-end justify-between"><div><p className="text-3xl font-semibold">{score}</p><p className="text-xs text-zinc-500">lead score</p></div><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${ready ? "bg-orange-500/15 text-orange-300" : "bg-zinc-800 text-zinc-400"}`}>{booked ? "BOOKED" : ready ? "HOT" : "QUALIFYING"}</span></div>
               <div className="mt-5 space-y-3 text-sm">{[["Name", lead.name], ["Contact", lead.contact], ["Intent", lead.service], ["Preferred time", lead.preferredTime]].map(([label, value]) => <div key={label} className="flex justify-between gap-4 border-b border-zinc-800 pb-2"><span className="text-zinc-500">{label}</span><span className="text-right text-zinc-200">{value || "Pending"}</span></div>)}</div>
             </section>
-            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5"><p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Actions</p><button onClick={createLead} disabled={!ready || saved} className="mt-4 w-full rounded-2xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-40">{saved ? "Lead captured ✓" : "Create qualified lead"}</button><button onClick={simulateBooking} disabled={!saved || booked} className="mt-2 w-full rounded-2xl border border-zinc-700 px-4 py-3 text-sm font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40">{booked ? "Appointment simulated ✓" : "Simulate appointment"}</button>{saved && <p className="mt-3 text-xs leading-5 text-emerald-400">Lead saved locally. Open Leads to inspect the pipeline.</p>}</section>
+            <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5"><p className="text-xs font-medium uppercase tracking-wider text-zinc-500">Actions</p><button onClick={createLead} disabled={!ready || saved} className="mt-4 w-full rounded-2xl bg-cyan-400 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-40">{saved ? "Lead captured ✓" : "Create qualified lead"}</button><button onClick={simulateBooking} disabled={!saved || booked} className="mt-2 w-full rounded-2xl border border-zinc-700 px-4 py-3 text-sm font-semibold text-zinc-200 disabled:cursor-not-allowed disabled:opacity-40">{booked ? "Appointment simulated ✓" : "Simulate appointment"}</button><button onClick={resetDemo} className="mt-2 w-full rounded-2xl border border-zinc-800 px-4 py-2.5 text-xs text-zinc-500 hover:text-zinc-300">Reset demo</button>{saved && <p className="mt-3 text-xs leading-5 text-emerald-400">Lead and conversation saved locally. Open Conversations to inspect the inbox.</p>}</section>
             <section className="rounded-3xl border border-zinc-800 bg-zinc-900/70 p-5 text-sm text-zinc-400"><p className="font-medium text-zinc-200">Try saying</p><p className="mt-2 leading-6">“I’m Lokesh, I need teeth whitening tomorrow evening. You can reach me at 9876543210.”</p></section>
           </aside>
         </div>

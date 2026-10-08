@@ -73,5 +73,12 @@
 - production monitoring
 - deployment
 
+## M10.5 — Production Hardening & Reliability
+- production security headers
+- global application error recovery
+- deployment readiness checklist
+- preserve widget embedding compatibility
+- production configuration validation guidance
+
 ## Rule
 Complete and validate each milestone before starting the next. Do not combine unrelated milestones into one coding task.

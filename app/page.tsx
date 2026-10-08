@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 const features = [
   {
     number: "01",
@@ -27,18 +29,18 @@ export default function Home() {
   return (
     <main className="min-h-screen overflow-hidden bg-[#07080a] text-zinc-100">
       <nav className="mx-auto flex max-w-7xl items-center justify-between px-6 py-6 lg:px-8">
-        <a href="/" className="flex items-center gap-3" aria-label="Atlas AI home">
+        <Link href="/" className="flex items-center gap-3" aria-label="Atlas AI home">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white text-sm font-bold text-zinc-950">A</span>
           <span className="text-lg font-semibold tracking-tight">Atlas AI</span>
-        </a>
+        </Link>
         <div className="hidden items-center gap-8 text-sm text-zinc-400 md:flex">
           <a className="transition hover:text-white" href="#how-it-works">How it works</a>
           <a className="transition hover:text-white" href="#use-cases">Use cases</a>
-          <a className="transition hover:text-white" href="/pricing">Pricing</a>
+          <Link className="transition hover:text-white" href="/pricing">Pricing</Link>
         </div>
-        <a href="/demo" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200">
+        <Link href="/demo" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200">
           Try the demo
-        </a>
+        </Link>
       </nav>
 
       <section className="relative mx-auto max-w-7xl px-6 pb-24 pt-20 lg:px-8 lg:pb-32 lg:pt-28">
@@ -55,9 +57,9 @@ export default function Home() {
             Atlas captures enquiries, qualifies leads, follows up, and helps customers book — so your business can respond faster without adding another person to the inbox.
           </p>
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-            <a href="/demo" className="rounded-xl bg-white px-6 py-3.5 text-center font-semibold text-zinc-950 transition hover:-translate-y-0.5 hover:bg-zinc-200">
+            <Link href="/demo" className="rounded-xl bg-white px-6 py-3.5 text-center font-semibold text-zinc-950 transition hover:-translate-y-0.5 hover:bg-zinc-200">
               See Atlas in action →
-            </a>
+            </Link>
             <a href="#how-it-works" className="rounded-xl border border-white/10 bg-white/[0.02] px-6 py-3.5 text-center font-semibold text-zinc-200 transition hover:bg-white/[0.06]">
               How it works
             </a>
@@ -113,9 +115,9 @@ export default function Home() {
             <p className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-500">Start with the demo</p>
             <h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">Let Atlas handle the first conversation.</h2>
             <p className="mt-5 text-lg leading-8 text-zinc-400">Experience the receptionist flow before connecting any real business systems.</p>
-            <a href="/demo" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3.5 font-semibold text-zinc-950 transition hover:bg-zinc-200">
+            <Link href="/demo" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3.5 font-semibold text-zinc-950 transition hover:bg-zinc-200">
               Try the interactive demo →
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -124,9 +126,9 @@ export default function Home() {
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-8 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>© 2026 Atlas AI. Built for businesses that want to grow.</div>
           <div className="flex gap-5">
-            <a className="transition hover:text-zinc-200" href="/pricing">Pricing</a>
-            <a className="transition hover:text-zinc-200" href="/dashboard">Dashboard</a>
-            <a className="transition hover:text-zinc-200" href="/demo">Demo</a>
+            <Link className="transition hover:text-zinc-200" href="/pricing">Pricing</Link>
+            <Link className="transition hover:text-zinc-200" href="/dashboard">Dashboard</Link>
+            <Link className="transition hover:text-zinc-200" href="/demo">Demo</Link>
           </div>
         </div>
       </footer>

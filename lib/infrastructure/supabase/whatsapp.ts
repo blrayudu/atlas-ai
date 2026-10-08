@@ -28,7 +28,7 @@ export async function processWhatsAppInboundMessage(input: WhatsAppInboundMessag
 
   const { data: existingMessages, error: duplicateError } = await supabase
     .from("messages")
-    .select("id, conversation_id, sender, metadata")
+    .select("id, conversation_id")
     .eq("metadata->>whatsappMessageId", input.id)
     .limit(1);
 
@@ -40,20 +40,20 @@ export async function processWhatsAppInboundMessage(input: WhatsAppInboundMessag
   if (existingMessages?.[0]?.conversation_id) {
     conversationId = existingMessages[0].conversation_id;
 
-    const { data: pendingReplies, error: pendingError } = await supabase
+    const { data: replies, error: replyLookupError } = await supabase
       .from("messages")
       .select("id")
       .eq("conversation_id", conversationId)
       .eq("sender", "assistant")
-      .gt("timestamp", new Date().toISOString())
+      .eq("metadata->>replyToWhatsAppMessageId", input.id)
       .limit(1);
 
-    if (pendingError) throw new Error("Unable to inspect WhatsApp reply state.");
-    if (pendingReplies?.length) return { status: "duplicate" as const };
+    if (replyLookupError) throw new Error("Unable to inspect WhatsApp reply state.");
+    if (replies?.length) return { status: "duplicate" as const };
   } else {
     const { data: lead, error: leadLookupError } = await supabase
       .from("leads")
-      .select("id, name, email, phone, status, score")
+      .select("id")
       .eq("business_id", businessId)
       .eq("phone", input.from)
       .limit(1)
@@ -149,11 +149,10 @@ export async function processWhatsAppInboundMessage(input: WhatsAppInboundMessag
     business: DEFAULT_BUSINESS_SETTINGS,
   });
 
-  const recipient = input.from;
   await notifyBusiness(
     {
       businessId,
-      recipient,
+      recipient: input.from,
       subject: "Atlas AI",
       message: aiResult.reply,
     },
@@ -164,7 +163,12 @@ export async function processWhatsAppInboundMessage(input: WhatsAppInboundMessag
     conversation_id: conversationId,
     sender: "assistant",
     message: aiResult.reply,
-    metadata: { channel: "whatsapp", provider: "whatsapp", aiProvider: aiResult.provider },
+    metadata: {
+      channel: "whatsapp",
+      provider: "whatsapp",
+      aiProvider: aiResult.provider,
+      replyToWhatsAppMessageId: input.id,
+    },
   });
 
   if (replyError) throw new Error("Unable to store the WhatsApp AI reply.");

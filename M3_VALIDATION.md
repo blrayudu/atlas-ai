@@ -1,0 +1,1 @@
+Validate lint and build before merge.

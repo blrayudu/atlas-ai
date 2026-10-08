@@ -1,41 +1,41 @@
-import type { NextRequest } from "next/server";
-import { NextResponse } from "next/server";
+import { createServerClient } from "@supabase/ssr";
+import { NextResponse, type NextRequest } from "next/server";
 
-import { updateSupabaseSession } from "./lib/supabase/middleware";
-import { hasSupabaseEnv } from "./lib/supabase/env";
+import { getSupabasePublicEnv, hasSupabaseEnv } from "./lib/supabase/env";
 
 const PROTECTED_PREFIXES = ["/dashboard", "/leads", "/conversations", "/settings"];
 
 export async function middleware(request: NextRequest) {
-  const response = await updateSupabaseSession(request);
+  if (!hasSupabaseEnv()) return NextResponse.next({ request });
 
-  if (!hasSupabaseEnv()) return response;
+  const { url, anonKey } = getSupabasePublicEnv();
+  let response = NextResponse.next({ request });
 
+  const supabase = createServerClient(url, anonKey, {
+    cookies: {
+      getAll() {
+        return request.cookies.getAll();
+      },
+      setAll(cookiesToSet) {
+        cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        response = NextResponse.next({ request });
+        cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+      },
+    },
+  });
+
+  const { data } = await supabase.auth.getUser();
   const pathname = request.nextUrl.pathname;
   const isProtected = PROTECTED_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
 
-  if (isProtected) {
-    const { user } = await updateSupabaseSession(request).then(async (result) => {
-      const cookieHeader = result.headers.get("set-cookie");
-      if (cookieHeader) request.headers.set("cookie", cookieHeader);
-      const { createServerClient } = await import("@supabase/ssr");
-      const { getSupabasePublicEnv } = await import("./lib/supabase/env");
-      const { url, anonKey } = getSupabasePublicEnv();
-      const supabase = createServerClient(url, anonKey, {
-        cookies: {
-          getAll() { return request.cookies.getAll(); },
-          setAll() {},
-        },
-      });
-      const { data } = await supabase.auth.getUser();
-      return { user: data.user };
-    });
+  if (isProtected && !data.user) {
+    const loginUrl = new URL("/login", request.url);
+    loginUrl.searchParams.set("next", pathname);
+    return NextResponse.redirect(loginUrl);
+  }
 
-    if (!user) {
-      const loginUrl = new URL("/login", request.url);
-      loginUrl.searchParams.set("next", pathname);
-      return NextResponse.redirect(loginUrl);
-    }
+  if (data.user && (pathname === "/login" || pathname === "/signup")) {
+    return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
   return response;

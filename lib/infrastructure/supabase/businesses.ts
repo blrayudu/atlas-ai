@@ -27,7 +27,6 @@ export async function getBusinessesForCurrentUser() {
 }
 
 export async function createBusiness(input: {
-  ownerId: string;
   businessName: string;
   industry?: string;
   website?: string;
@@ -36,10 +35,22 @@ export async function createBusiness(input: {
   timezone?: string;
 }) {
   const supabase = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: userError,
+  } = await supabase.auth.getUser();
+
+  if (userError) {
+    throw userError;
+  }
+  if (!user) {
+    throw new Error("Authentication required to create a business.");
+  }
+
   const { data, error } = await supabase
     .from("businesses")
     .insert({
-      owner_id: input.ownerId,
+      owner_id: user.id,
       business_name: input.businessName,
       industry: input.industry ?? null,
       website: input.website ?? null,

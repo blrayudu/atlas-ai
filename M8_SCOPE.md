@@ -1,0 +1,1 @@
+M8 scope is limited to real AI receptionist behavior, provider abstraction, server-side secrets, business context, lead extraction, fallback behavior, and basic endpoint protection. Real messaging, calendar, billing, and production usage persistence remain later milestones.

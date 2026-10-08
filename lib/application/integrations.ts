@@ -1,7 +1,15 @@
 import { getCalendarProvider, getNotificationProvider } from "@/lib/integrations/providers";
 import type { AppointmentRequest, AppointmentResult, IntegrationProvider, NotificationRequest } from "@/lib/integrations/types";
 
-export async function bookAppointment(input: AppointmentRequest, provider: IntegrationProvider = "mock"): Promise<AppointmentResult> {
+function getConfiguredCalendarProvider(): IntegrationProvider {
+  const provider = process.env.ATLAS_CALENDAR_PROVIDER?.trim();
+  return provider === "google-calendar" ? "google-calendar" : "mock";
+}
+
+export async function bookAppointment(
+  input: AppointmentRequest,
+  provider: IntegrationProvider = getConfiguredCalendarProvider(),
+): Promise<AppointmentResult> {
   return getCalendarProvider(provider).bookAppointment(input);
 }
 

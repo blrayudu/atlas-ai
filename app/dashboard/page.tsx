@@ -32,19 +32,23 @@ export default function DashboardPage() {
   const [lastConversationActivity, setLastConversationActivity] = useState<string | null>(null);
 
   useEffect(() => {
-    setLeads(getLeads());
+    const timer = window.setTimeout(() => {
+      setLeads(getLeads());
 
-    try {
-      const raw = window.localStorage.getItem("atlas-demo-state");
-      if (!raw) return;
-      const state = JSON.parse(raw) as { messages?: Array<{ createdAt?: string }> };
-      const messages = Array.isArray(state.messages) ? state.messages : [];
-      setConversationMessages(messages.length);
-      const latest = messages.at(-1)?.createdAt;
-      if (latest) setLastConversationActivity(latest);
-    } catch {
-      setConversationMessages(0);
-    }
+      try {
+        const raw = window.localStorage.getItem("atlas-demo-state");
+        if (!raw) return;
+        const state = JSON.parse(raw) as { messages?: Array<{ createdAt?: string }> };
+        const messages = Array.isArray(state.messages) ? state.messages : [];
+        setConversationMessages(messages.length);
+        const latest = messages.at(-1)?.createdAt;
+        if (latest) setLastConversationActivity(latest);
+      } catch {
+        setConversationMessages(0);
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timer);
   }, []);
 
   const metrics = useMemo(() => getDashboardMetrics(leads), [leads]);

@@ -1,1 +1,0 @@
-M3 lead engine: domain model, deterministic scoring, local repository, searchable/filterable lead pipeline, lead details, and demo-to-lead persistence.

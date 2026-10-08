@@ -56,7 +56,7 @@ export default function WidgetClient() {
   return (
     <main className="flex h-screen min-h-[520px] flex-col bg-zinc-950 text-zinc-100">
       <header className="border-b border-zinc-800 bg-zinc-900 px-4 py-3">
-        <p className="text-sm font-semibold">{business.name || "Atlas AI"}</p>
+        <p className="text-sm font-semibold">{business.businessName || "Atlas AI"}</p>
         <p className="mt-0.5 text-xs text-emerald-400">● AI receptionist online</p>
       </header>
 

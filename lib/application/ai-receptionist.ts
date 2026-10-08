@@ -1,9 +1,9 @@
 import { runReceptionist } from "@/lib/demo/engine";
 import type { BusinessSettings } from "@/lib/settings/types";
-import { GeminiProvider } from "@/lib/ai/gemini";
+import { getAIProvider } from "@/lib/ai/provider";
 import type { AIMessage, AIReceptionistInput, AIReceptionistResult } from "@/lib/ai/types";
 
-const provider = new GeminiProvider();
+const provider = getAIProvider();
 
 export async function generateReceptionistResponse(input: AIReceptionistInput): Promise<AIReceptionistResult> {
   try {

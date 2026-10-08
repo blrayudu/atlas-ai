@@ -6,6 +6,11 @@ function getConfiguredCalendarProvider(): IntegrationProvider {
   return provider === "google-calendar" ? "google-calendar" : "mock";
 }
 
+function getConfiguredNotificationProvider(): IntegrationProvider {
+  const provider = process.env.ATLAS_NOTIFICATION_PROVIDER?.trim();
+  return provider === "whatsapp" ? "whatsapp" : "mock";
+}
+
 export async function bookAppointment(
   input: AppointmentRequest,
   provider: IntegrationProvider = getConfiguredCalendarProvider(),
@@ -13,6 +18,9 @@ export async function bookAppointment(
   return getCalendarProvider(provider).bookAppointment(input);
 }
 
-export async function notifyBusiness(input: NotificationRequest, provider: IntegrationProvider = "mock") {
+export async function notifyBusiness(
+  input: NotificationRequest,
+  provider: IntegrationProvider = getConfiguredNotificationProvider(),
+) {
   return getNotificationProvider(provider).send(input);
 }

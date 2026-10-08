@@ -4,10 +4,16 @@ import {
   verifyResendWebhook,
 } from "@/lib/integrations/resend-webhook";
 import { processResendInboundEmail } from "@/lib/infrastructure/supabase/email";
+import { checkRateLimit, getClientKey, rateLimitResponse } from "@/lib/security/rate-limit";
 
 export const runtime = "nodejs";
 
+const RATE_LIMIT = { windowMs: 60_000, maxRequests: 60 };
+
 export async function POST(request: NextRequest) {
+  const result = checkRateLimit(getClientKey(request, "webhook-resend"), RATE_LIMIT);
+  if (!result.allowed) return rateLimitResponse(result.retryAfter);
+
   try {
     const rawBody = await request.text();
     if (rawBody.length > 256_000) {

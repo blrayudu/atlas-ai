@@ -1,13 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { createCheckoutSession } from "@/lib/billing/stripe";
-import { getCurrentBusiness } from "@/lib/auth/tenant";
+import { getAuthenticatedUser, getCurrentBusiness } from "@/lib/auth/tenant";
+import { recordAuditEvent } from "@/lib/monitoring/audit";
 import type { PlanId } from "@/lib/billing/plans";
 
 export async function POST(request: NextRequest) {
   try {
-    const business = await getCurrentBusiness();
-    if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    const [user, business] = await Promise.all([getAuthenticatedUser(), getCurrentBusiness()]);
+    if (!user || !business) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
     const body = (await request.json()) as { plan?: string };
     const plan = body.plan;
@@ -22,6 +23,16 @@ export async function POST(request: NextRequest) {
     });
 
     if (!session.url) return NextResponse.json({ error: "Stripe did not return a checkout URL." }, { status: 502 });
+
+    await recordAuditEvent({
+      businessId: business.id,
+      actorUserId: user.id,
+      eventType: "billing",
+      action: "checkout_started",
+      resourceType: "subscription",
+      metadata: { plan },
+    });
+
     return NextResponse.json({ url: session.url });
   } catch {
     return NextResponse.json({ error: "Unable to start checkout." }, { status: 500 });

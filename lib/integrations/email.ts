@@ -14,6 +14,12 @@ function getConfig() {
 export const resendEmailProvider: NotificationProvider = {
   async send(input: NotificationRequest) {
     const { apiKey, from } = getConfig();
+    const headers: Record<string, string> = {};
+
+    if (input.replyToMessageId) {
+      headers["In-Reply-To"] = input.replyToMessageId;
+      headers.References = input.replyToMessageId;
+    }
 
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -26,6 +32,7 @@ export const resendEmailProvider: NotificationProvider = {
         to: [input.recipient],
         subject: input.subject,
         text: input.message,
+        ...(Object.keys(headers).length ? { headers } : {}),
       }),
       cache: "no-store",
     });

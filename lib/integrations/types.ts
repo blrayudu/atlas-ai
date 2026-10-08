@@ -22,6 +22,7 @@ export type NotificationRequest = {
   recipient: string;
   subject: string;
   message: string;
+  replyToMessageId?: string;
 };
 
 export interface CalendarProvider {

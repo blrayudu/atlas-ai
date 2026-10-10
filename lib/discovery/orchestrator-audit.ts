@@ -1,7 +1,9 @@
 export type DiscoveryOrchestratorAuditAction =
   | "SOURCE_SKIPPED"
   | "SOURCE_RUN_COMPLETED"
-  | "ORCHESTRATION_COMPLETED";
+  | "ORCHESTRATION_COMPLETED"
+  | "SCHEDULE_EXECUTED"
+  | "SCHEDULE_FAILED";
 
 export type DiscoveryOrchestratorAuditEvent = {
   id: string;

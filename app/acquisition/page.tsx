@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   DISCOVERY_SCHEDULE_FREQUENCIES,
   DISCOVERY_SCHEDULE_STATUSES,
@@ -41,9 +41,19 @@ export default function AcquisitionPage() {
   const refresh = () => setSchedules(listDiscoverySchedules(DEMO_BUSINESS_ID));
 
   useEffect(() => {
-    const existing = listDiscoverySchedules(DEMO_BUSINESS_ID);
-    if (existing.length === 0) saveDiscoverySchedule(DEFAULT_SCHEDULE);
-    refresh();
+    let active = true;
+
+    const boot = async () => {
+      const existing = listDiscoverySchedules(DEMO_BUSINESS_ID);
+      if (existing.length === 0) saveDiscoverySchedule(DEFAULT_SCHEDULE);
+      await Promise.resolve();
+      if (active) refresh();
+    };
+
+    void boot();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const update = (schedule: DiscoverySchedule, patch: Partial<DiscoverySchedule>) => {
@@ -137,7 +147,7 @@ export default function AcquisitionPage() {
   );
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block"><span className="mb-2 block text-xs text-zinc-600">{label}</span>{children}</label>;
 }
 

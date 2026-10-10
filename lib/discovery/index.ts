@@ -9,4 +9,5 @@ export * from "./orchestrator-audit";
 export * from "./scheduler";
 export * from "./scheduler-repository";
 export * from "./jobs";
+export * from "./job-store";
 export { mockDiscoverySource } from "./mock";

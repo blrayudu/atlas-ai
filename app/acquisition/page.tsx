@@ -26,8 +26,9 @@ const DEFAULT_SCHEDULE: DiscoverySchedule = {
   query: "customer demand",
   policy: {
     enabledSourceIds: [mockDiscoverySource.id],
-    maxCandidatesPerRun: 10,
-    requireContactable: false,
+    maxSourcesPerRun: 1,
+    maxCandidatesPerSource: 10,
+    requireContactability: false,
   },
   runsToday: 0,
   maxRunsPerDay: 1,

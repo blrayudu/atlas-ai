@@ -6,10 +6,11 @@ const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
   {
-    files: ["app/opportunities/page.tsx"],
+    files: ["app/opportunities/page.tsx", "app/acquisition/page.tsx"],
     rules: {
-      // RE-3 uses a local repository refresh effect; keep the legacy page lintable
-      // while the opportunity inbox is migrated to the newer React effect pattern.
+      // These local repository-backed pages hydrate state from browser storage.
+      // Keep the existing effect-based hydration pattern lintable while the pages
+      // remain local prototypes rather than server-backed data surfaces.
       "react-hooks/set-state-in-effect": "off",
     },
   },

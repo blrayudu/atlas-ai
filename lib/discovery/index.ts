@@ -10,4 +10,5 @@ export * from "./scheduler";
 export * from "./scheduler-repository";
 export * from "./jobs";
 export * from "./job-store";
+export * from "./job-observability";
 export { mockDiscoverySource } from "./mock";

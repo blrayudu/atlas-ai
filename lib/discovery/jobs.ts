@@ -1,5 +1,5 @@
 import { createLocalStorageDiscoveryJobStore, type DiscoveryJobStore } from "./job-store";
-import { observeDiscoveryJob, type DiscoveryJobObserver } from "./job-observability";
+import { createLocalStorageDiscoveryJobObserver, observeDiscoveryJob, type DiscoveryJobObserver } from "./job-observability";
 
 export const DISCOVERY_JOB_STATUSES = ["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"] as const;
 export type DiscoveryJobStatus = (typeof DISCOVERY_JOB_STATUSES)[number];
@@ -20,10 +20,7 @@ export type DiscoveryJob = {
 export type CreateDiscoveryJobInput = Pick<DiscoveryJob, "businessId" | "scheduleId" | "idempotencyKey">;
 
 const defaultStore = createLocalStorageDiscoveryJobStore();
-const defaultObserver: DiscoveryJobObserver = {
-  record: (event) => observeDiscoveryJob(event as DiscoveryJob),
-  list: () => [],
-};
+const defaultObserver = createLocalStorageDiscoveryJobObserver();
 
 function resolveStore(store?: DiscoveryJobStore): DiscoveryJobStore {
   return store ?? defaultStore;

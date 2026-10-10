@@ -33,3 +33,6 @@ Each opportunity should make it easy to answer:
 - Convert: uses the existing opportunity-to-lead boundary and records the resulting `leadId`.
 
 Conversion remains an explicit owner action in RE-3; autonomous qualification belongs to RE-4.
+
+## Validation
+The inbox is intentionally local/deterministic in RE-3. Production persistence and autonomous qualification remain later milestones.

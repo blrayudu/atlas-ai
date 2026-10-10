@@ -1,4 +1,5 @@
 import { createLocalStorageDiscoveryJobStore, type DiscoveryJobStore } from "./job-store";
+import { createLocalStorageDiscoveryJobObserver, observeDiscoveryJob, type DiscoveryJobObserver } from "./job-observability";
 
 export const DISCOVERY_JOB_STATUSES = ["QUEUED", "RUNNING", "COMPLETED", "FAILED", "CANCELLED"] as const;
 export type DiscoveryJobStatus = (typeof DISCOVERY_JOB_STATUSES)[number];
@@ -19,9 +20,14 @@ export type DiscoveryJob = {
 export type CreateDiscoveryJobInput = Pick<DiscoveryJob, "businessId" | "scheduleId" | "idempotencyKey">;
 
 const defaultStore = createLocalStorageDiscoveryJobStore();
+const defaultObserver = createLocalStorageDiscoveryJobObserver();
 
 function resolveStore(store?: DiscoveryJobStore): DiscoveryJobStore {
   return store ?? defaultStore;
+}
+
+function resolveObserver(observer?: DiscoveryJobObserver): DiscoveryJobObserver {
+  return observer ?? defaultObserver;
 }
 
 export function getDiscoveryJob(id: string, store?: DiscoveryJobStore): DiscoveryJob | undefined {
@@ -39,6 +45,7 @@ export function createDiscoveryJob(
   input: CreateDiscoveryJobInput,
   now = new Date(),
   store?: DiscoveryJobStore,
+  observer?: DiscoveryJobObserver,
 ): DiscoveryJob {
   const jobStore = resolveStore(store);
   const existing = jobStore.getByIdempotencyKey(input.idempotencyKey);
@@ -51,24 +58,31 @@ export function createDiscoveryJob(
     attempts: 0,
     createdAt: now.toISOString(),
   };
-  return jobStore.save(job);
+  const saved = jobStore.save(job);
+  observeDiscoveryJob(saved, "Job queued.", resolveObserver(observer));
+  return saved;
 }
 
 function updateDiscoveryJob(
   id: string,
   patch: Partial<DiscoveryJob>,
+  detail: string,
   store?: DiscoveryJobStore,
+  observer?: DiscoveryJobObserver,
 ): DiscoveryJob | undefined {
   const jobStore = resolveStore(store);
   const job = jobStore.get(id);
   if (!job) return undefined;
-  return jobStore.save({ ...job, ...patch });
+  const updated = jobStore.save({ ...job, ...patch });
+  observeDiscoveryJob(updated, detail, resolveObserver(observer));
+  return updated;
 }
 
 export function startDiscoveryJob(
   id: string,
   now = new Date(),
   store?: DiscoveryJobStore,
+  observer?: DiscoveryJobObserver,
 ): DiscoveryJob | undefined {
   const job = getDiscoveryJob(id, store);
   if (!job || job.status === "COMPLETED" || job.status === "CANCELLED") return job;
@@ -80,7 +94,9 @@ export function startDiscoveryJob(
       startedAt: now.toISOString(),
       error: undefined,
     },
+    "Job started.",
     store,
+    observer,
   );
 }
 
@@ -88,8 +104,15 @@ export function completeDiscoveryJob(
   id: string,
   now = new Date(),
   store?: DiscoveryJobStore,
+  observer?: DiscoveryJobObserver,
 ): DiscoveryJob | undefined {
-  return updateDiscoveryJob(id, { status: "COMPLETED", completedAt: now.toISOString(), error: undefined }, store);
+  return updateDiscoveryJob(
+    id,
+    { status: "COMPLETED", completedAt: now.toISOString(), error: undefined },
+    "Job completed.",
+    store,
+    observer,
+  );
 }
 
 export function failDiscoveryJob(
@@ -97,18 +120,32 @@ export function failDiscoveryJob(
   error: string,
   now = new Date(),
   store?: DiscoveryJobStore,
+  observer?: DiscoveryJobObserver,
 ): DiscoveryJob | undefined {
-  return updateDiscoveryJob(id, { status: "FAILED", completedAt: now.toISOString(), error }, store);
+  return updateDiscoveryJob(
+    id,
+    { status: "FAILED", completedAt: now.toISOString(), error },
+    `Job failed: ${error}`,
+    store,
+    observer,
+  );
 }
 
 export function cancelDiscoveryJob(
   id: string,
   now = new Date(),
   store?: DiscoveryJobStore,
+  observer?: DiscoveryJobObserver,
 ): DiscoveryJob | undefined {
   const job = getDiscoveryJob(id, store);
   if (!job || job.status === "COMPLETED") return job;
-  return updateDiscoveryJob(id, { status: "CANCELLED", completedAt: now.toISOString() }, store);
+  return updateDiscoveryJob(
+    id,
+    { status: "CANCELLED", completedAt: now.toISOString() },
+    "Job cancelled.",
+    store,
+    observer,
+  );
 }
 
 export function listDiscoveryJobs(businessId: string, store?: DiscoveryJobStore): DiscoveryJob[] {

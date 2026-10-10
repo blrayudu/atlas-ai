@@ -1,84 +1,112 @@
 # Atlas AI Roadmap
 
-## M0 — Foundation
-- repository documentation
-- agent rules
-- architecture lock
-- database specification
-- development workflow
-- no application code yet
+## Completed foundation
 
-## M1 — Marketing UI
-- landing page
-- product positioning
-- demo CTA
-- pricing
-- responsive design
+M0–M10.5 established the current production foundation: marketing UI, receptionist demo, lead engine, dashboard, conversations, business settings, Supabase backend/auth/RLS, real AI adapter, calendar/email/WhatsApp/widget integrations, multi-tenancy, usage plans, rate limiting, Stripe billing, audit logging, health checks, security hardening, and deployment readiness.
 
-## M2 — AI Receptionist Demo
-- chat interface
-- deterministic demo engine
-- qualification flow
-- lead capture
-- appointment simulation
+## Revenue Engine Phase
 
-## M3 — Lead Engine
-- lead domain model
-- scoring
-- statuses
-- filtering
-- lead detail
+The next phase is intentionally a new product track rather than an arbitrary numbered milestone. Each item must be completed and validated before the next begins.
 
-## M4 — Dashboard
-- KPI cards
-- recent activity
-- conversation summary
-- lead analytics
+### RE-0 — Revenue Engine Architecture Lock
+- product repositioning
+- opportunity vs lead domain boundary
+- discovery/source adapter model
+- intent and scoring model
+- automation policy model
+- attribution model
+- privacy/contactability boundaries
+- future database targets
 
-## M5 — Conversations
-- conversation list
-- conversation detail
-- message history
-- lead linkage
+### RE-1 — Opportunity Domain
+- opportunity entity and lifecycle
+- source metadata
+- evidence/signals
+- explainable scoring
+- deduplication boundary
+- opportunity-to-lead conversion rules
+- tenant isolation
 
-## M6 — Business Settings
-- business profile
-- AI behavior settings
-- knowledge base UI
+### RE-2 — Discovery Engine Foundation
+- source adapter interface
+- discovery run model
+- source health/status
+- bounded ingestion pipeline
+- normalized opportunity creation
+- deterministic/mock discovery source for development
 
-## M7 — Production Backend
-- Supabase PostgreSQL
-- Supabase Auth
-- RLS
-- server-side application actions
+No unrestricted web scraping is introduced in this milestone.
 
-## M8 — Real AI
-- LLM provider adapter
-- server-side AI calls
-- usage metering
-- fallback/error handling
+### RE-3 — Opportunity Inbox
+- `/opportunities`
+- opportunity feed
+- filters/search
+- score and intent explanation
+- source visibility
+- approve/reject/convert actions
 
-## M9 — Integrations
-- WhatsApp
-- email
-- calendar
-- website widget
+### RE-4 — Intent & Qualification Engine
+- configurable ideal-customer profile
+- intent signals
+- fit scoring
+- qualification policies
+- opportunity-to-lead conversion
+- explainability
 
-## M10 — Monetization and Hardening
-- subscription plans
-- billing provider
-- limits
-- rate limiting
-- audit logging
-- production monitoring
-- deployment
+### RE-5 — Autonomous Follow-up Engine
+- automation policies
+- triggers and eligibility rules
+- follow-up sequences
+- channel-aware actions
+- pause/stop controls
+- audit events
+- usage and rate-limit enforcement
 
-## M10.5 — Production Hardening & Reliability
-- production security headers
-- global application error recovery
-- deployment readiness checklist
-- preserve widget embedding compatibility
-- production configuration validation guidance
+### RE-6 — Revenue Attribution
+- customer/outcome model
+- appointment/customer linkage
+- source attribution
+- campaign/action attribution
+- revenue recording
+- ROI analytics foundation
+
+### RE-7 — Discovery Source Adapters
+- approved/official API integrations
+- licensed/partner sources where commercially viable
+- customer data imports
+- permitted public-web sources
+- source-specific compliance/usage constraints
+
+### RE-8 — Growth Automation
+- business goals
+- target customer profiles
+- campaign configuration
+- controlled acquisition workflows
+- conversion optimization
+- human approval controls where appropriate
+
+### RE-9 — Revenue Dashboard
+- opportunities discovered
+- qualified opportunities
+- appointments
+- customers
+- conversion rates
+- revenue influenced/attributed
+- source performance
+- ROI
+
+### RE-10 — Scale & Intelligence
+- distributed discovery jobs
+- durable queues/retries
+- distributed rate limiting
+- external monitoring/tracing
+- source quality optimization
+- experimentation and optimization
+- disaster recovery/operational maturity
+
+## Product principle
+
+Atlas should optimize for **qualified opportunities, customers, and revenue**, not raw lead volume.
 
 ## Rule
-Complete and validate each milestone before starting the next. Do not combine unrelated milestones into one coding task.
+Complete and validate each milestone before starting the next. Do not combine unrelated milestones into one coding task. Existing production functionality must remain stable while the Revenue Engine is added incrementally.

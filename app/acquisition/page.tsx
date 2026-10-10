@@ -38,23 +38,15 @@ export default function AcquisitionPage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [running, setRunning] = useState<string | null>(null);
 
-  const refresh = () => setSchedules(listDiscoverySchedules(DEMO_BUSINESS_ID));
-
   useEffect(() => {
-    let active = true;
-
-    const boot = async () => {
-      const existing = listDiscoverySchedules(DEMO_BUSINESS_ID);
-      if (existing.length === 0) saveDiscoverySchedule(DEFAULT_SCHEDULE);
-      await Promise.resolve();
-      if (active) refresh();
-    };
-
-    void boot();
-    return () => {
-      active = false;
-    };
+    const existing = listDiscoverySchedules(DEMO_BUSINESS_ID);
+    if (existing.length === 0) {
+      saveDiscoverySchedule(DEFAULT_SCHEDULE);
+    }
+    setSchedules(listDiscoverySchedules(DEMO_BUSINESS_ID));
   }, []);
+
+  const refresh = () => setSchedules(listDiscoverySchedules(DEMO_BUSINESS_ID));
 
   const update = (schedule: DiscoverySchedule, patch: Partial<DiscoverySchedule>) => {
     saveDiscoverySchedule({ ...schedule, ...patch });

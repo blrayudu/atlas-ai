@@ -6,4 +6,6 @@ export * from "./policy";
 export * from "./registry";
 export * from "./orchestrator";
 export * from "./orchestrator-audit";
+export * from "./scheduler";
+export * from "./scheduler-repository";
 export { mockDiscoverySource } from "./mock";

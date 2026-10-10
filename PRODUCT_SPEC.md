@@ -1,82 +1,120 @@
 # Atlas AI Product Specification
 
 ## 1. Product
-Atlas is an AI-powered lead conversion and customer automation platform for small businesses.
+Atlas is an AI-powered revenue engine and customer automation platform for small businesses.
 
-The core promise: turn enquiries into qualified leads, appointments, and customers with an AI receptionist and automated follow-up.
+The core promise is no longer limited to answering enquiries. Atlas should help businesses **find opportunities, qualify demand, engage prospects, follow up, book appointments, and measure revenue**.
 
-## 2. Initial demo
-The first demo is a generic small-business receptionist with a preconfigured dental-clinic example. The underlying product must remain industry-agnostic.
+The AI receptionist remains a core product capability, but it is one component of the broader Atlas Revenue Engine.
 
-## 3. Prototype user journey
-1. Visitor lands on Atlas marketing page.
-2. Visitor clicks `Try Demo`.
-3. Visitor enters the interactive receptionist.
-4. Visitor asks a business question.
-5. Receptionist answers from demo knowledge.
-6. Receptionist qualifies the visitor by asking for relevant details.
-7. A lead is created when enough information is captured.
-8. Lead receives a simple score and status.
-9. Dashboard immediately reflects the new lead.
-10. Visitor can simulate booking an appointment.
+## 2. Product model
 
-## 4. Prototype pages
+Atlas operates across this lifecycle:
+
+`Opportunity -> Lead -> Conversation -> Qualification -> Appointment -> Customer -> Revenue`
+
+An **opportunity** is a discovered potential demand signal. A **lead** is an opportunity with enough validated information to enter the business lead lifecycle.
+
+## 3. Revenue Engine capabilities
+
+### Discovery
+Atlas can discover opportunities through explicit source adapters and connected data sources. Potential source categories include:
+- customer-provided CSV/CRM data
+- official APIs
+- licensed or partner data providers
+- permitted public web data
+- inbound website activity
+- website forms
+- email
+- WhatsApp
+- future approved channels
+
+Atlas must never be designed around unrestricted internet scraping or bypassing authentication, CAPTCHAs, access controls, platform restrictions, or terms of service.
+
+### Intent and fit
+Every opportunity should receive explainable signals for:
+- product/service relevance
+- geographic fit
+- ideal-customer fit
+- buying intent
+- recency
+- source confidence
+- identity/duplicate confidence
+- contactability or consent state where applicable
+
+High-value opportunities should expose a human-readable explanation for why Atlas selected and scored them.
+
+### Qualification
+Atlas should determine whether an opportunity is genuinely useful to the business before treating it as a qualified lead.
+
+### Engagement
+Atlas can answer questions, provide business information, handle conversations, qualify prospects, and guide them toward the next appropriate action.
+
+### Follow-up
+Atlas can run policy-controlled follow-up sequences through approved channels. Follow-up must be bounded, auditable, cancellable, rate-limited, and tenant-scoped.
+
+Atlas must not silently launch broad unsolicited campaigns.
+
+### Conversion
+Atlas should support appointment booking, sales-call booking, handoff to humans, and future conversion workflows.
+
+### Revenue attribution
+Atlas should eventually connect opportunities and leads to appointments, customers, and attributable revenue so businesses can evaluate Atlas by business outcome rather than lead count alone.
+
+## 4. Existing product surfaces
+
 - `/` marketing landing page
 - `/demo` interactive receptionist
 - `/dashboard` owner dashboard
-- `/leads` lead list
+- `/leads` lead management
 - `/conversations` conversation history
-- `/settings` business/demo settings
-- `/pricing` pricing page
+- `/settings` business and AI settings
+- `/pricing` pricing and plans
+- `/widget` website receptionist widget
 
-## 5. Dashboard metrics
-- Total leads
-- Qualified leads
-- Hot leads
-- Appointments
-- Conversion rate
-- Recent conversations
-- Recent lead activity
+Future surfaces may include:
+- `/opportunities` discovery inbox
+- `/sources` source and connector management
+- `/campaigns` controlled acquisition/follow-up workflows
+- `/revenue` attribution and ROI analytics
 
-## 6. Lead lifecycle
-NEW -> QUALIFYING -> QUALIFIED -> HOT -> BOOKED -> CONVERTED
+## 5. Business owner experience
 
-Alternative terminal state: LOST.
+The owner should be able to understand:
+- what opportunities Atlas discovered
+- why each opportunity matters
+- which opportunities became leads
+- which leads are qualified or hot
+- what Atlas communicated
+- who is ready to book
+- what appointments were created
+- which sources and workflows produce customers
+- how much revenue Atlas influenced
 
-## 7. Qualification model
-The demo engine should identify intent and collect suitable fields without pretending to be a real human.
+## 6. Core lifecycle
 
-For the dental example, useful fields include:
-- name
-- phone or email
-- service/intent
-- preferred appointment timing
-- notes
+`DISCOVERED -> REVIEWED -> CONTACTABLE -> ENGAGED -> QUALIFYING -> QUALIFIED -> HOT -> BOOKED -> CONVERTED`
+
+Alternative states include `DUPLICATE`, `INVALID`, `LOST`, and `DO_NOT_CONTACT`.
+
+The existing lead lifecycle remains valid and should be extended rather than replaced.
+
+## 7. Initial industry example
+
+The first demo remains a generic small-business receptionist with a preconfigured dental-clinic example. The underlying platform must remain industry-agnostic.
 
 ## 8. AI behavior
-The prototype must use deterministic/mock responses. It must not require a paid LLM API.
 
-The production architecture will later support an LLM provider through a server-side adapter.
+Production AI runs server-side through provider adapters. The AI must receive business context and explicit policy boundaries.
 
-## 9. Business owner value
-The owner should be able to understand within one demo:
-- what enquiries arrived
-- which leads are valuable
-- what the AI said
-- who is ready to book
-- how many appointments were created
+Autonomous behavior must never override tenant configuration, usage limits, channel permissions, contact policies, or safety/compliance controls.
 
-## 10. Explicitly out of scope for M0-M4
-- real WhatsApp API
-- Instagram API
-- email sending
-- real calendar integration
-- real payments
-- real subscriptions
-- production LLM API
-- production multi-tenant authentication
-- advanced analytics
-- autonomous outbound messaging
+## 9. Prototype and production principles
 
-## 11. UX principle
-The product should feel like a serious SaaS product, not a developer demo. Use clear hierarchy, responsive layouts, accessible controls, realistic demo data, loading/empty/error states, and consistent components.
+The prototype may use deterministic/mock behavior and local repositories. Production capabilities use Supabase and provider adapters already established in the architecture.
+
+No product feature should require a specific LLM vendor, messaging vendor, calendar vendor, or billing vendor at the domain layer.
+
+## 10. UX principle
+
+Atlas should feel like a serious SaaS revenue platform, not a chatbot or developer demo. Discovery, scoring, explanations, conversations, actions, and revenue outcomes should be clear and auditable.

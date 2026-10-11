@@ -34,9 +34,12 @@ export default function EngagementPage() {
   };
 
   useEffect(() => {
-    const stored = getEngagementPolicy(BUSINESS_ID);
-    if (stored) setPolicy(stored);
-    window.setTimeout(refresh, 0);
+    const timer = window.setTimeout(() => {
+      const stored = getEngagementPolicy(BUSINESS_ID);
+      if (stored) setPolicy(stored);
+      refresh();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   const selected = useMemo(() => results.find((result) => result.opportunityId === selectedId) ?? results[0] ?? null, [results, selectedId]);

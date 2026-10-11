@@ -1,1 +1,0 @@
-Tenant-scoped Supabase persistence is introduced as an async repository boundary. Existing prototype stores remain unchanged in this first slice.

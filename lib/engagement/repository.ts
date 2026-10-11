@@ -1,5 +1,7 @@
 import type { EngagementPolicy, EngagementPreparation } from "./types";
 
+export type { EngagementPreparation } from "./types";
+
 const POLICY_KEY = "atlas.engagement.policy";
 const PREPARED_KEY = "atlas.engagement.prepared";
 

@@ -37,7 +37,7 @@ export function enqueueWorkerJob<TPayload>(
     runAfter: input.runAfter ?? now.toISOString(),
     createdAt: now.toISOString(),
   };
-  return store.save(job);
+  return store.save(job) as WorkerJob<TPayload>;
 }
 
 export async function runDueWorkerJobs(

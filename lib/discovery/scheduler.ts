@@ -109,7 +109,11 @@ export async function executeScheduledDiscovery(
     return { schedule: updated, result, skipped: false };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Scheduled discovery failed.";
-    const retryDecision = getDiscoveryJobRetryDecision(runningJob, now, DEFAULT_DISCOVERY_JOB_RETRY_POLICY);
+    const retryDecision = getDiscoveryJobRetryDecision(
+      { ...runningJob, status: "FAILED" },
+      now,
+      DEFAULT_DISCOVERY_JOB_RETRY_POLICY,
+    );
     failDiscoveryJob(job.id, message, now, retryDecision.retryAt);
     const updated: DiscoverySchedule = { ...schedule, lastRunAt: now.toISOString(), nextRunAt: nextRun(schedule, now), lastRunStatus: "FAILED" };
     saveDiscoverySchedule(updated);

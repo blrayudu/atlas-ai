@@ -1,4 +1,4 @@
-export const COMMUNICATION_CHANNELS = ["EMAIL", "PHONE"] as const;
+export const COMMUNICATION_CHANNELS = ["EMAIL", "PHONE", "WHATSAPP"] as const;
 
 export type CommunicationChannel = (typeof COMMUNICATION_CHANNELS)[number];
 

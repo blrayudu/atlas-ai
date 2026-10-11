@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   DISCOVERY_SCHEDULE_FREQUENCIES,
   DISCOVERY_SCHEDULE_STATUSES,
@@ -49,18 +49,18 @@ export default function AcquisitionPage() {
   const [running, setRunning] = useState<string | null>(null);
   const [cancelling, setCancelling] = useState<string | null>(null);
 
-  useEffect(() => {
-    const existing = listDiscoverySchedules(DEMO_BUSINESS_ID);
-    if (existing.length === 0) saveDiscoverySchedule(DEFAULT_SCHEDULE);
-    refresh();
-  }, []);
-
-  const refresh = () => {
+  const refresh = useCallback(() => {
     setSchedules(listDiscoverySchedules(DEMO_BUSINESS_ID));
     const nextJobs = listDiscoveryJobs(DEMO_BUSINESS_ID).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     setJobs(nextJobs);
     setEvents(listDiscoveryJobEvents(DEMO_BUSINESS_ID).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
-  };
+  }, []);
+
+  useEffect(() => {
+    const existing = listDiscoverySchedules(DEMO_BUSINESS_ID);
+    if (existing.length === 0) saveDiscoverySchedule(DEFAULT_SCHEDULE);
+    refresh();
+  }, [refresh]);
 
   const update = (schedule: DiscoverySchedule, patch: Partial<DiscoverySchedule>) => {
     saveDiscoverySchedule({ ...schedule, ...patch });

@@ -68,7 +68,12 @@ function toCandidates(payload: unknown, mapCandidate: (value: unknown) => JsonDi
     .filter((candidate): candidate is JsonDiscoveryCandidate => Boolean(candidate))
     .map((candidate) => ({
       ...candidate,
-      source: candidate.source ?? "OTHER",
+      source:
+        candidate.source ?? {
+          id: "http-json",
+          type: "OFFICIAL_API",
+          name: "Configured HTTP JSON source",
+        },
       contactability: candidate.contactability ?? "UNKNOWN",
       signals: candidate.signals ?? [],
       evidence: candidate.evidence ?? [],

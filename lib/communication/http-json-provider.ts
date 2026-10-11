@@ -7,7 +7,7 @@ import type {
 type HttpJsonProviderConfig = {
   id: string;
   name: string;
-  channel: "EMAIL" | "PHONE";
+  channel: "EMAIL" | "PHONE" | "WHATSAPP";
   endpoint: string;
   allowedHosts: string[];
   headers?: Record<string, string>;

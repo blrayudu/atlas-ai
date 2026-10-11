@@ -14,6 +14,7 @@ export type DiscoveryJob = {
   createdAt: string;
   startedAt?: string;
   completedAt?: string;
+  retryAt?: string;
   error?: string;
 };
 
@@ -93,6 +94,7 @@ export function startDiscoveryJob(
       attempts: job.attempts + 1,
       startedAt: now.toISOString(),
       error: undefined,
+      retryAt: undefined,
     },
     "Job started.",
     store,
@@ -108,7 +110,7 @@ export function completeDiscoveryJob(
 ): DiscoveryJob | undefined {
   return updateDiscoveryJob(
     id,
-    { status: "COMPLETED", completedAt: now.toISOString(), error: undefined },
+    { status: "COMPLETED", completedAt: now.toISOString(), error: undefined, retryAt: undefined },
     "Job completed.",
     store,
     observer,
@@ -119,13 +121,14 @@ export function failDiscoveryJob(
   id: string,
   error: string,
   now = new Date(),
+  retryAt?: string,
   store?: DiscoveryJobStore,
   observer?: DiscoveryJobObserver,
 ): DiscoveryJob | undefined {
   return updateDiscoveryJob(
     id,
-    { status: "FAILED", completedAt: now.toISOString(), error },
-    `Job failed: ${error}`,
+    { status: "FAILED", completedAt: now.toISOString(), error, retryAt },
+    retryAt ? `Job failed: ${error}. Retry scheduled for ${retryAt}.` : `Job failed: ${error}`,
     store,
     observer,
   );
@@ -141,7 +144,7 @@ export function cancelDiscoveryJob(
   if (!job || job.status === "COMPLETED") return job;
   return updateDiscoveryJob(
     id,
-    { status: "CANCELLED", completedAt: now.toISOString() },
+    { status: "CANCELLED", completedAt: now.toISOString(), retryAt: undefined },
     "Job cancelled.",
     store,
     observer,

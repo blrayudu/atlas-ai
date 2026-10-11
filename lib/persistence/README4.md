@@ -1,1 +1,0 @@
-Provider-backed persistence is isolated behind a tenant-scoped async contract.

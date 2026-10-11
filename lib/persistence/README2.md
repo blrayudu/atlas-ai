@@ -1,1 +1,0 @@
-The RE-18 persistence adapter is tenant-scoped and provider-backed, while existing prototype repositories remain unchanged until their domain migration is explicitly implemented.

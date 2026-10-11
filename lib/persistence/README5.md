@@ -1,0 +1,1 @@
+Tenant-scoped async persistence adapter for approved existing Supabase tables.

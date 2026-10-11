@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { listPreparedEngagements, savePreparedEngagement, type EngagementPreparation } from "@/lib/engagement/repository";
+import { listPreparedEngagements, type EngagementPreparation } from "@/lib/engagement/repository";
 import { createEngagementAction, decideEngagementAction, listEngagementActions, type EngagementAction } from "@/lib/engagement";
 
 const BUSINESS_ID = "demo-business";

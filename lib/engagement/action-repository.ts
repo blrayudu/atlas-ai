@@ -50,13 +50,20 @@ export function createEngagementAction(preparation: EngagementPreparation): Enga
   return action;
 }
 
-export function decideEngagementAction(businessId: string, actionId: string, decision: EngagementActionDecision, reason = "") {
+export function decideEngagementAction(businessId: string, actionId: string, decision: EngagementActionDecision, reason = ""): EngagementAction | null {
   const existing = listEngagementActions(businessId);
   const current = existing.find((item) => item.id === actionId);
   if (!current || current.status !== "PENDING") return null;
 
-  const status = decision === "APPROVE" ? "APPROVED" : decision === "REJECT" ? "REJECTED" : "CANCELLED";
-  const updated = { ...current, status, updatedAt: new Date().toISOString(), decisionAt: new Date().toISOString(), decisionReason: reason || null };
+  const status: EngagementAction["status"] = decision === "APPROVE" ? "APPROVED" : decision === "REJECT" ? "REJECTED" : "CANCELLED";
+  const now = new Date().toISOString();
+  const updated: EngagementAction = {
+    ...current,
+    status,
+    updatedAt: now,
+    decisionAt: now,
+    decisionReason: reason || null,
+  };
   saveAll(businessId, existing.map((item) => (item.id === actionId ? updated : item)));
   return updated;
 }

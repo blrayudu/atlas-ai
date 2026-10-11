@@ -12,4 +12,5 @@ export * from "./jobs";
 export * from "./job-store";
 export * from "./job-observability";
 export * from "./job-retry";
+export * from "./http-json-adapter";
 export { mockDiscoverySource } from "./mock";

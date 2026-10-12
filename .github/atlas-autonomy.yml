@@ -23,12 +23,14 @@ merge:
     - production_infrastructure
 
 validation:
-  commands:
-    - npm run lint
-    - npm run build
+  command: npm run validate:engineering
+  checks:
+    - lint
+    - build
   repair:
     enabled: true
     max_attempts: 3
+    stop_after_max_attempts: true
 
 scope:
   base_branch: main

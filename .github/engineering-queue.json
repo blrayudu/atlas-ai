@@ -21,6 +21,18 @@
       "approval": "APPROVED",
       "priority": 100,
       "dependencies": ["ENG-4"],
+      "status": "COMPLETED",
+      "attempts": 1,
+      "maxAttempts": 3
+    },
+    {
+      "id": "ENG-6",
+      "milestone": "ENG-6",
+      "title": "Durable engineering run and controlled execution adapters",
+      "scope": "Persist engineering run and audit state behind an explicit store boundary and require allowlisted execution adapters for side-effecting stages.",
+      "approval": "APPROVED",
+      "priority": 100,
+      "dependencies": ["ENG-5"],
       "status": "QUEUED",
       "attempts": 0,
       "maxAttempts": 3

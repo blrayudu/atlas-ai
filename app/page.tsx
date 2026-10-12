@@ -19,6 +19,7 @@ export default function Home() {
         <div className="hidden items-center gap-8 text-sm text-zinc-400 md:flex">
           <a className="transition hover:text-white" href="#how-it-works">How it works</a>
           <a className="transition hover:text-white" href="#pipeline">Pipeline</a>
+          <Link className="transition hover:text-white" href="/engineering">Engineering</Link>
           <Link className="transition hover:text-white" href="/pricing">Pricing</Link>
         </div>
         <Link href="/dashboard" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200">
@@ -87,15 +88,8 @@ export default function Home() {
           </div>
           <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-8">
             <div className="grid gap-3 sm:grid-cols-2">
-              {[
-                "Freelance services",
-                "Creative agencies",
-                "Consultants",
-                "Local service businesses",
-              ].map((useCase) => (
-                <div key={useCase} className="rounded-2xl border border-white/10 bg-[#090a0c] p-5 text-lg font-medium text-zinc-200">
-                  {useCase}
-                </div>
+              {["Freelance services", "Creative agencies", "Consultants", "Local service businesses"].map((useCase) => (
+                <div key={useCase} className="rounded-2xl border border-white/10 bg-[#090a0c] p-5 text-lg font-medium text-zinc-200">{useCase}</div>
               ))}
             </div>
             <p className="mt-6 text-sm leading-6 text-zinc-500">Atlas keeps tenant boundaries, contactability, policy decisions, retries, and auditability at the core of automation.</p>
@@ -107,10 +101,10 @@ export default function Home() {
         <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] px-6 py-16 text-center sm:px-12">
           <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.08),transparent_55%)]" />
           <div className="relative mx-auto max-w-2xl">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-500">Command center</p>
-            <h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">See what Atlas is working on.</h2>
-            <p className="mt-5 text-lg leading-8 text-zinc-400">Open the product dashboard to inspect your pipeline and current acquisition activity.</p>
-            <Link href="/dashboard" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3.5 font-semibold text-zinc-950 transition hover:bg-zinc-200">Open Atlas →</Link>
+            <p className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-500">Engineering visibility</p>
+            <h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">See what Atlas is building.</h2>
+            <p className="mt-5 text-lg leading-8 text-zinc-400">Track the autonomous engineering queue, current milestone, verified state, and next approved task without asking for a status update.</p>
+            <Link href="/engineering" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3.5 font-semibold text-zinc-950 transition hover:bg-zinc-200">Open engineering →</Link>
           </div>
         </div>
       </section>
@@ -121,6 +115,7 @@ export default function Home() {
           <div className="flex gap-5">
             <Link className="transition hover:text-zinc-200" href="/pricing">Pricing</Link>
             <Link className="transition hover:text-zinc-200" href="/dashboard">Command center</Link>
+            <Link className="transition hover:text-zinc-200" href="/engineering">Engineering</Link>
             <Link className="transition hover:text-zinc-200" href="/demo">Demo</Link>
           </div>
         </div>

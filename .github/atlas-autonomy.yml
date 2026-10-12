@@ -10,6 +10,9 @@ merge:
   strategy: squash
   require_ci: true
   require_mergeable: true
+  required_checks:
+    - CI
+    - Engineering Validation
   require_human_for:
     - secrets
     - credentials
@@ -67,7 +70,9 @@ verification:
   record_merge_commit: true
 
 notes:
-  - Autonomous mode is now enabled for changes that pass every configured gate.
+  - Autonomous mode is enabled only for changes that pass every configured gate.
+  - Required CI checks are explicitly listed so a green engineering-validation job cannot bypass repository CI.
+  - The merge is pinned to the validated head SHA and the workflow verifies the resulting merge commit on main.
   - Human-gated categories remain blocked by the autonomous merge workflow.
   - Real communication remains behind the existing engagement execution boundary.
   - The policy does not bypass branch protection or repository permission requirements.

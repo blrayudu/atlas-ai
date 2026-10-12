@@ -4,7 +4,7 @@ version: 1
 # This file describes the intended automation contract; it does not grant
 # GitHub permissions or bypass branch protection by itself.
 
-mode: assisted
+mode: autonomous
 
 merge:
   strategy: squash
@@ -46,11 +46,28 @@ required_pr_metadata:
   - known_limitations
   - next_step
 
+autonomous_gate:
+  require_policy_mode: autonomous
+  blocked_path_fragments:
+    - .env
+    - secrets
+    - credentials
+    - billing
+    - payments
+    - supabase/migrations
+    - authentication
+    - authorization
+    - tenancy
+    - security
+    - lib/communication
+    - lib/engagement
+
 verification:
   require_merged_state: true
   record_merge_commit: true
 
 notes:
-  - The policy is intentionally conservative while autonomous engineering is introduced.
+  - Autonomous mode is now enabled for changes that pass every configured gate.
+  - Human-gated categories remain blocked by the autonomous merge workflow.
   - Real communication remains behind the existing engagement execution boundary.
-  - Changing mode to autonomous should be a deliberate repository/permission decision, not an implementation-side assumption.
+  - The policy does not bypass branch protection or repository permission requirements.

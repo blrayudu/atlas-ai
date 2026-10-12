@@ -33,6 +33,18 @@
       "approval": "APPROVED",
       "priority": 100,
       "dependencies": ["ENG-5"],
+      "status": "COMPLETED",
+      "attempts": 1,
+      "maxAttempts": 3
+    },
+    {
+      "id": "ENG-7",
+      "milestone": "ENG-7",
+      "title": "Engineering control center",
+      "scope": "Expose autonomous engineering progress, queue state, verified milestone, and next approved task in a persistent read-only dashboard.",
+      "approval": "APPROVED",
+      "priority": 100,
+      "dependencies": ["ENG-6"],
       "status": "QUEUED",
       "attempts": 0,
       "maxAttempts": 3

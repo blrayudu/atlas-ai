@@ -11,6 +11,7 @@ const repo = process.env.GITHUB_REPOSITORY;
 const sh = (cmd, args = [], opts = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: 'pipe', ...opts });
 const run = (cmd, args = []) => spawnSync(cmd, args, { encoding: 'utf8' });
 const fail = (message) => { throw new Error(message); };
+const log = (stage, message) => console.log(`[Atlas][${stage}] ${message}`);
 
 const queue = JSON.parse(readFileSync('.github/engineering-queue.json', 'utf8'));
 const eligible = queue.tasks
@@ -37,12 +38,14 @@ async function respond(instructions, input, maxTokens = 12000) {
   const response = await fetch('https://api.openai.com/v1/responses', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ model, instructions, input, max_output_tokens: maxTokens }),
+    body: JSON.stringify({ model, instructions, input: input ?? '', max_output_tokens: maxTokens }),
   });
   const body = await response.text();
   if (!response.ok) fail(`OpenAI API ${response.status}: ${body}`);
   const data = JSON.parse(body);
-  return data.output_text || '';
+  const output = data.output_text || data.output?.flatMap((item) => item.content || []).map((item) => item.text || '').join('') || '';
+  if (!output.trim()) fail(`OpenAI API returned no text output: ${JSON.stringify(data).slice(0, 2000)}`);
+  return output;
 }
 
 function extractJson(text) {
@@ -50,7 +53,7 @@ function extractJson(text) {
   const raw = fenced?.[1] || text;
   const start = raw.indexOf('{');
   const end = raw.lastIndexOf('}');
-  if (start < 0 || end < start) fail('Model did not return JSON');
+  if (start < 0 || end < start) fail(`Model did not return JSON. Output: ${text.slice(0, 2000)}`);
   return JSON.parse(raw.slice(start, end + 1));
 }
 
@@ -58,14 +61,15 @@ function extractDiff(text) {
   const fenced = text.match(/```(?:diff|patch)?\s*([\s\S]*?)```/i);
   const raw = fenced?.[1] || text;
   const start = raw.indexOf('diff --git ');
-  if (start < 0) fail('Model did not return a git diff');
+  if (start < 0) fail(`Model did not return a git diff. Output: ${text.slice(0, 3000)}`);
   return `${raw.slice(start).trim()}\n`;
 }
 
 const common = `You are the Atlas autonomous engineering agent for ${repo}. Follow AGENTS.md and the repository architecture. Work only on the approved task below. Never invent a different task. Do not touch secrets, credentials, auth/authorization, tenancy, billing/payment, database/migrations, security controls, production infrastructure, communication systems, or GitHub workflow files. Keep changes minimal and production-safe. Do not add dependencies unless required by the task. Task: ${JSON.stringify(task)}`;
 
-console.log(`Atlas autonomous run starting: ${task.id} — ${task.title}`);
+log('SELECT', `${task.id} — ${task.title}`);
 const tree = repoTree();
+log('INSPECT', 'Requesting repository inspection plan from OpenAI');
 const planText = await respond(
   `${common}\nFirst inspect the repository. Return ONLY JSON with keys files (array of existing repository paths you need to inspect, max 12) and plan (short array of concrete implementation steps).`,
   `Repository file tree:\n${tree}\n\nRead the task and choose the smallest relevant set of files.`,
@@ -74,50 +78,61 @@ const planText = await respond(
 const plan = extractJson(planText);
 const files = Array.isArray(plan.files) ? plan.files.filter((path) => typeof path === 'string') : [];
 if (!files.length) fail('Model selected no files to inspect');
-if (files.some(isBlockedPath)) fail('Model requested a blocked path');
+if (files.some(isBlockedPath)) fail(`Model requested a blocked path: ${files.join(', ')}`);
+log('PLAN', `Inspecting ${files.length} file(s)`);
 const context = readFiles(files);
 
 let diff = '';
 let validation = '';
 for (let attempt = 0; attempt <= maxRepair; attempt += 1) {
+  log('IMPLEMENT', `Generating patch attempt ${attempt + 1}/${maxRepair + 1}`);
   const prompt = attempt === 0
     ? `${common}\nImplement the task now. Return ONLY a unified git diff beginning with "diff --git". Do not include explanations. Modify only relevant existing/new files. Do not touch blocked paths.\nPlan: ${JSON.stringify(plan.plan)}\nInspected files:\n${context}`
     : `${common}\nA previous implementation failed validation. Return ONLY a corrected unified git diff beginning with "diff --git". Fix the validation failure while preserving the task scope.\nValidation output:\n${validation}\nCurrent git diff:\n${diff}\nRelevant files:\n${context}`;
-  const patchText = await respond(prompt, undefined, 14000);
+  const patchText = await respond(prompt, '', 14000);
   diff = extractDiff(patchText);
   const patchFile = '/tmp/atlas.patch';
   writeFileSync(patchFile, diff);
   const checked = run('git', ['apply', '--check', patchFile]);
   if (checked.status !== 0) {
     validation = `git apply --check failed:\n${checked.stderr || checked.stdout}`;
+    log('REPAIR', validation);
     if (attempt === maxRepair) fail(validation);
     continue;
   }
   const applied = run('git', ['apply', '--whitespace=fix', patchFile]);
   if (applied.status !== 0) {
     validation = `git apply failed:\n${applied.stderr || applied.stdout}`;
+    log('REPAIR', validation);
     if (attempt === maxRepair) fail(validation);
     continue;
   }
   const changed = sh('git', ['diff', '--name-only']).split('\n').filter(Boolean);
   if (changed.some(isBlockedPath)) fail(`Blocked path changed: ${changed.join(', ')}`);
+  log('VALIDATE', `Running engineering validation after attempt ${attempt + 1}`);
   const check = run('npm', ['run', 'validate:engineering']);
   validation = `${check.stdout || ''}\n${check.stderr || ''}`.trim();
-  if (check.status === 0) break;
+  if (check.status === 0) {
+    log('VALIDATE', 'Validation passed');
+    break;
+  }
+  log('REPAIR', `Validation failed on attempt ${attempt + 1}`);
   if (attempt === maxRepair) fail(`Validation failed after ${maxRepair + 1} attempts:\n${validation}`);
   run('git', ['reset', '--hard', 'HEAD']);
 }
 
 const changed = sh('git', ['diff', '--name-only']).split('\n').filter(Boolean);
 if (!changed.length) fail('Agent produced no repository changes');
+log('PR', `Preparing ${changed.length} changed file(s)`);
 const branch = `atlas/auto-${task.id.toLowerCase()}-${Date.now()}`;
 sh('git', ['switch', '-c', branch]);
 sh('git', ['config', 'user.name', 'atlas-autonomous-agent']);
 sh('git', ['config', 'user.email', '41898282+github-actions[bot]@users.noreply.github.com']);
 sh('git', ['add', '--', ...changed]);
 sh('git', ['commit', '-m', `${task.id}: ${task.title}`]);
+log('PR', `Pushing ${branch}`);
 sh('git', ['push', '--set-upstream', 'origin', branch]);
 const body = `## Milestone\n${task.id} — ${task.title}\n\n## Scope\n${task.scope}\n\n## Safety\nAutonomous coding agent used only for an approved queued task. Blocked paths and sensitive boundaries are enforced. No secrets or credentials are committed.\n\n## Validation\n\`npm run validate:engineering\` passed in the agent runner.\n\n## Known Limitations\nImplementation is generated by the configured OpenAI execution provider; merge remains behind the repository autonomous gate.\n\n## Next Step\nLet the autonomous merge gate validate and merge this approved task, then select the next dependency-satisfied task.`;
 const pr = run('gh', ['pr', 'create', '--base', 'main', '--head', branch, '--title', `${task.id}: ${task.title}`, '--body', body]);
 if (pr.status !== 0) fail(`gh pr create failed:\n${pr.stderr || pr.stdout}`);
-console.log(pr.stdout.trim());
+log('PR', pr.stdout.trim());

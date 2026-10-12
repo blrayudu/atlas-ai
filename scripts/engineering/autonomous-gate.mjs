@@ -49,6 +49,7 @@ if (readScalar("mode") !== "autonomous") fail("Autonomous mode is not enabled");
 
 const requiredChecks = readNestedList("merge", "required_checks");
 const blockedFragments = readNestedList("autonomous_gate", "blocked_path_fragments");
+const allowedExactPaths = readNestedList("autonomous_gate", "allowed_path_exact");
 const requiredMetadata = readTopLevelList("required_pr_metadata");
 const baseBranch = readNestedScalar("scope", "base_branch") ?? "main";
 const strategy = readNestedScalar("merge", "strategy") ?? "squash";
@@ -72,6 +73,7 @@ for (const required of requiredMetadata) {
 
 const files = api(`repos/${repository}/pulls/${prNumber}/files?per_page=100`);
 for (const file of files) {
+  if (allowedExactPaths.includes(file.filename)) continue;
   for (const fragment of blockedFragments) {
     if (file.filename.includes(fragment)) {
       fail(`Human-gated path detected: ${file.filename} (matched ${fragment})`);

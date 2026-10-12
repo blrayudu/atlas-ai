@@ -60,6 +60,18 @@
       "status": "COMPLETED",
       "attempts": 1,
       "maxAttempts": 3
+    },
+    {
+      "id": "ENG-9",
+      "milestone": "ENG-9",
+      "title": "Autonomous engineering execution scheduler",
+      "scope": "Select the highest-priority approved engineering task and execute its injected stage pipeline without inventing work or bypassing controlled execution boundaries.",
+      "approval": "APPROVED",
+      "priority": 100,
+      "dependencies": ["ENG-8"],
+      "status": "QUEUED",
+      "attempts": 0,
+      "maxAttempts": 3
     }
   ]
 }

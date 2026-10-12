@@ -21,7 +21,7 @@ const policy = readFileSync(".github/atlas-autonomy.yml", "utf8");
 const readScalar = (key) => policy.match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1]?.trim();
 
 const readSection = (section) => {
-  const match = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S|$)`, "m"));
+  const match = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S[^\\n]*:\\s*$|\\z)`, "m"));
   return match?.[1] ?? "";
 };
 

@@ -21,7 +21,7 @@ const policy = readFileSync(".github/atlas-autonomy.yml", "utf8");
 const readScalar = (key) => policy.match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1]?.trim();
 
 const readSection = (section) => {
-  const match = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S|$)`, "m"));
+  const match = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S[^\\n]*:\\s*$)`, "m"));
   return match?.[1] ?? "";
 };
 
@@ -65,7 +65,8 @@ if (pr.mergeable !== true) fail(`PR #${prNumber} is not currently mergeable`);
 
 const body = pr.body ?? "";
 for (const required of requiredMetadata) {
-  const marker = new RegExp(`(^|\\n)#{1,6}\\s*${required}\\b|(^|\\n)${required}\\s*[:：]`, "i");
+  const pattern = required.replaceAll("_", "[ _-]+");
+  const marker = new RegExp(`(^|\\n)#{1,6}\\s*${pattern}\\b|(^|\\n)${pattern}\\s*[:：]`, "i");
   if (!marker.test(body)) fail(`Missing required PR metadata: ${required}`);
 }
 

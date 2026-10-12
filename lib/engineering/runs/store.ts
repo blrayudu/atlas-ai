@@ -32,3 +32,5 @@ export type EngineeringRunStoreFactory = () => EngineeringRunStore;
 export const createEngineeringRunStore = (
   store: EngineeringRunStore,
 ): EngineeringRunStore => store;
+
+export const defaultEngineeringRunStore = new InMemoryEngineeringRunStore();

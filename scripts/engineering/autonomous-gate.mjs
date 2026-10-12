@@ -65,7 +65,8 @@ if (pr.mergeable !== true) fail(`PR #${prNumber} is not currently mergeable`);
 
 const body = pr.body ?? "";
 for (const required of requiredMetadata) {
-  const marker = new RegExp(`(^|\\n)#{1,6}\\s*${required}\\b|(^|\\n)${required}\\s*[:：]`, "i");
+  const pattern = required.replaceAll("_", "[ _-]+");
+  const marker = new RegExp(`(^|\\n)#{1,6}\\s*${pattern}\\b|(^|\\n)${pattern}\\s*[:：]`, "i");
   if (!marker.test(body)) fail(`Missing required PR metadata: ${required}`);
 }
 

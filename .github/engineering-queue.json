@@ -57,8 +57,8 @@
       "approval": "APPROVED",
       "priority": 100,
       "dependencies": ["ENG-7"],
-      "status": "QUEUED",
-      "attempts": 0,
+      "status": "COMPLETED",
+      "attempts": 1,
       "maxAttempts": 3
     }
   ]

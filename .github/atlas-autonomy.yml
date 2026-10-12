@@ -64,6 +64,8 @@ autonomous_gate:
     - security
     - lib/communication
     - lib/engagement
+  allowed_path_exact:
+    - .github/workflows/atlas-autonomous-run.yml
 
 verification:
   require_merged_state: true
@@ -75,4 +77,5 @@ notes:
   - The merge is pinned to the validated head SHA and the workflow verifies the resulting merge commit on main.
   - Human-gated categories remain blocked by the autonomous merge workflow.
   - Real communication remains behind the existing engagement execution boundary.
+  - The autonomous coding agent itself still blocks all GitHub workflow-file changes; the allowlist above exists only for this explicitly maintained runtime trigger.
   - The policy does not bypass branch protection or repository permission requirements.

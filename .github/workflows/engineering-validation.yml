@@ -1,0 +1,41 @@
+name: Engineering Validation
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run engineering validation
+        id: validation
+        continue-on-error: true
+        run: npm run validate:engineering
+
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-engineering-validation
+          path: .atlas/engineering-validation.json
+          if-no-files-found: error
+
+      - name: Fail when validation failed
+        if: steps.validation.outcome == 'failure'
+        run: exit 1

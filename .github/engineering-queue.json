@@ -45,6 +45,18 @@
       "approval": "APPROVED",
       "priority": 100,
       "dependencies": ["ENG-6"],
+      "status": "COMPLETED",
+      "attempts": 1,
+      "maxAttempts": 3
+    },
+    {
+      "id": "ENG-8",
+      "milestone": "ENG-8",
+      "title": "Live engineering status and audit visibility",
+      "scope": "Connect the engineering control center to durable engineering run and audit state so current stage, run status, and recent engineering events are observable without manual repository inspection.",
+      "approval": "APPROVED",
+      "priority": 100,
+      "dependencies": ["ENG-7"],
       "status": "QUEUED",
       "attempts": 0,
       "maxAttempts": 3

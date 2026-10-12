@@ -2,6 +2,18 @@
   "version": 1,
   "tasks": [
     {
+      "id": "ENG-4",
+      "milestone": "ENG-4",
+      "title": "Engineering task queue",
+      "scope": "Define deterministic, approval-aware task selection for the autonomous engineering loop.",
+      "approval": "APPROVED",
+      "priority": 90,
+      "dependencies": [],
+      "status": "COMPLETED",
+      "attempts": 1,
+      "maxAttempts": 3
+    },
+    {
       "id": "ENG-5",
       "milestone": "ENG-5",
       "title": "Build autonomous milestone runner",

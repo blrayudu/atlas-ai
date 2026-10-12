@@ -1,5 +1,6 @@
 import type {
   ConversationAction,
+  ConversationAnalysis,
   ConversationIntent,
   ConversationIntentResult,
   ConversationMessage,

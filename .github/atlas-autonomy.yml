@@ -11,8 +11,8 @@ merge:
   require_ci: true
   require_mergeable: true
   required_checks:
-    - CI
-    - Engineering Validation
+    - build
+    - validate
   require_human_for:
     - secrets
     - credentials
@@ -71,7 +71,7 @@ verification:
 
 notes:
   - Autonomous mode is enabled only for changes that pass every configured gate.
-  - Required CI checks are explicitly listed so a green engineering-validation job cannot bypass repository CI.
+  - Required check names match the actual GitHub Actions check-run names: build and validate.
   - The merge is pinned to the validated head SHA and the workflow verifies the resulting merge commit on main.
   - Human-gated categories remain blocked by the autonomous merge workflow.
   - Real communication remains behind the existing engagement execution boundary.

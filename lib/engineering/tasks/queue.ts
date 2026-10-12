@@ -1,6 +1,9 @@
 import type { EngineeringTask } from "./types";
 
-const isDependencySatisfied = (task: EngineeringTask, tasks: EngineeringTask[]) =>
+const isDependencySatisfied = (
+  task: EngineeringTask,
+  tasks: readonly EngineeringTask[],
+) =>
   task.dependencies.every((dependencyId) => {
     const dependency = tasks.find((candidate) => candidate.id === dependencyId);
     return dependency?.status === "COMPLETED";
@@ -13,7 +16,7 @@ export const selectNextEngineeringTask = (
     .filter((task) => task.approval === "APPROVED")
     .filter((task) => task.status === "QUEUED")
     .filter((task) => task.attempts < task.maxAttempts)
-    .filter((task) => isDependencySatisfied(task, tasks as EngineeringTask[]))
+    .filter((task) => isDependencySatisfied(task, tasks))
     .sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
 
   return eligible[0] ?? null;

@@ -52,6 +52,24 @@ jobs:
         if: steps.provider.outputs.configured == 'true'
         run: npm run engineering:autonomous
 
+      - name: Report runtime diagnostics
+        if: ${{ always() && steps.provider.outputs.configured == 'true' }}
+        run: |
+          if [ -f .atlas/autonomous-runtime.json ]; then
+            cat .atlas/autonomous-runtime.json
+          else
+            echo '{"status":"FAILED","stage":"BOOTSTRAP","message":"Runtime did not create autonomous-runtime.json"}'
+          fi
+
+      - name: Upload runtime diagnostics
+        if: ${{ always() && steps.provider.outputs.configured == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-autonomous-runtime
+          path: .atlas/autonomous-runtime.json
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Report idle state
         if: steps.provider.outputs.configured != 'true'
         run: echo "No provider configured. No repository mutation was attempted."

@@ -1,9 +1,9 @@
 name: Autonomous Merge Gate
 
 on:
-  workflow_run:
-    workflows: [Engineering Validation]
-    types: [completed]
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: write
@@ -11,18 +11,59 @@ permissions:
 
 jobs:
   gate-and-merge:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.pull_requests[0]
+    if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout validated commit
+      - name: Checkout PR head
         uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Wait for required checks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 60); do
+            current_head="$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER" --jq '.head.sha')"
+            test "$current_head" = "$HEAD_SHA" || {
+              echo "PR head changed from $HEAD_SHA to $current_head; stopping this gate run."
+              exit 1
+            }
+
+            all_success=true
+            for required in "CI" "Engineering Validation"; do
+              check="$(gh api "repos/$REPOSITORY/commits/$HEAD_SHA/check-runs?per_page=100" --jq --arg name "$required" '[.check_runs[] | select(.name == $name)] | last')"
+              status="$(jq -r '.status // "missing"' <<<"$check")"
+              conclusion="$(jq -r '.conclusion // ""' <<<"$check")"
+              echo "$required: $status/$conclusion"
+              if [ "$status" = "completed" ] && [ "$conclusion" = "failure" -o "$conclusion" = "cancelled" -o "$conclusion" = "timed_out" ]; then
+                echo "Required check failed: $required"
+                exit 1
+              fi
+              if [ "$status" != "completed" ] || [ "$conclusion" != "success" ]; then
+                all_success=false
+              fi
+            done
+
+            if [ "$all_success" = true ]; then
+              break
+            fi
+
+            if [ "$attempt" = 60 ]; then
+              echo "Timed out waiting for required checks."
+              exit 1
+            fi
+            sleep 10
+          done
 
       - name: Run deterministic autonomous gate and merge
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
-          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
-          PR_NUMBER: ${{ github.event.workflow_run.pull_requests[0].number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: node scripts/engineering/autonomous-gate.mjs

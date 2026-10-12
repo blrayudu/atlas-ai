@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "ENG-5",
+      "milestone": "ENG-5",
+      "title": "Build autonomous milestone runner",
+      "scope": "Advance one explicitly approved engineering task through implementation, validation, repair, PR, gate, merge, and verification.",
+      "approval": "APPROVED",
+      "priority": 100,
+      "dependencies": ["ENG-4"],
+      "status": "QUEUED",
+      "attempts": 0,
+      "maxAttempts": 3
+    }
+  ]
+}

@@ -9,57 +9,54 @@ if (!repository || !prNumber || !expectedHeadSha) {
   throw new Error("REPOSITORY, PR_NUMBER, and HEAD_SHA are required");
 }
 
-const runGh = (args) => {
-  const output = execFileSync("gh", args, {
-    encoding: "utf8",
-    env: process.env,
-    stdio: ["ignore", "pipe", "pipe"],
-  });
-  return output.trim();
-};
+const runGh = (args) => execFileSync("gh", args, {
+  encoding: "utf8",
+  env: process.env,
+  stdio: ["ignore", "pipe", "pipe"],
+}).trim();
 
-const api = (path, jq) => {
-  const args = ["api", path];
-  if (jq) args.push("--jq", jq);
-  return runGh(args);
-};
-
+const api = (path) => JSON.parse(runGh(["api", path]));
 const policy = readFileSync(".github/atlas-autonomy.yml", "utf8");
-const readScalar = (key) => {
-  const match = policy.match(new RegExp(`^${key}:\\s*(.+)$`, "m"));
-  return match?.[1]?.trim();
+
+const readScalar = (key) => policy.match(new RegExp(`^${key}:\\s*(.+)$`, "m"))?.[1]?.trim();
+
+const readSection = (section) => {
+  const match = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S|$)`, "m"));
+  return match?.[1] ?? "";
 };
 
 const readNestedList = (section, key) => {
-  const sectionMatch = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S|$)`, "m"));
-  if (!sectionMatch) return [];
-  const keyMatch = sectionMatch[1].match(new RegExp(`^  ${key}:\\n((?:    - .+\\n?)*)`, "m"));
-  if (!keyMatch) return [];
-  return [...keyMatch[1].matchAll(/^    - (.+)$/gm)].map((match) => match[1].trim());
+  const sectionText = readSection(section);
+  const match = sectionText.match(new RegExp(`^  ${key}:\\n((?:    - .+\\n?)*)`, "m"));
+  return match ? [...match[1].matchAll(/^    - (.+)$/gm)].map((m) => m[1].trim()) : [];
+};
+
+const readTopLevelList = (section) => {
+  const match = policy.match(new RegExp(`^${section}:\\n((?:  - .+\\n?)*)`, "m"));
+  return match ? [...match[1].matchAll(/^  - (.+)$/gm)].map((m) => m[1].trim()) : [];
 };
 
 const readNestedScalar = (section, key) => {
-  const sectionMatch = policy.match(new RegExp(`^${section}:\\n([\\s\\S]*?)(?=^\\S|$)`, "m"));
-  if (!sectionMatch) return undefined;
-  const match = sectionMatch[1].match(new RegExp(`^  ${key}:\\s*(.+)$`, "m"));
-  return match?.[1]?.trim();
+  const sectionText = readSection(section);
+  return sectionText.match(new RegExp(`^  ${key}:\\s*(.+)$`, "m"))?.[1]?.trim();
 };
 
-const mode = readScalar("mode");
-if (mode !== "autonomous") {
-  throw new Error(`Autonomous mode is not enabled (mode=${mode ?? "missing"})`);
-}
-
-const requiredChecks = readNestedList("merge", "required_checks");
-const blockedFragments = readNestedList("autonomous_gate", "blocked_path_fragments");
-const requiredMetadata = readNestedList("required_pr_metadata", "items");
-const baseBranch = readNestedScalar("scope", "base_branch") ?? "main";
-
-const pr = JSON.parse(api(`repos/${repository}/pulls/${prNumber}`));
 const fail = (message) => {
   throw new Error(message);
 };
 
+if (readScalar("mode") !== "autonomous") fail("Autonomous mode is not enabled");
+
+const requiredChecks = readNestedList("merge", "required_checks");
+const blockedFragments = readNestedList("autonomous_gate", "blocked_path_fragments");
+const requiredMetadata = readTopLevelList("required_pr_metadata");
+const baseBranch = readNestedScalar("scope", "base_branch") ?? "main";
+const strategy = readNestedScalar("merge", "strategy") ?? "squash";
+
+if (requiredChecks.length === 0) fail("No required CI checks are configured");
+if (strategy !== "squash") fail(`Unsupported autonomous merge strategy: ${strategy}`);
+
+const pr = api(`repos/${repository}/pulls/${prNumber}`);
 if (pr.state !== "open") fail(`PR #${prNumber} is not open`);
 if (pr.draft) fail(`PR #${prNumber} is still a draft`);
 if (pr.base?.ref !== baseBranch) fail(`PR base branch is ${pr.base?.ref ?? "missing"}, expected ${baseBranch}`);
@@ -68,12 +65,11 @@ if (pr.mergeable !== true) fail(`PR #${prNumber} is not currently mergeable`);
 
 const body = pr.body ?? "";
 for (const required of requiredMetadata) {
-  if (!new RegExp(`^#{1,6}\\s*${required}\\b|\\b${required}\\s*[:：]`, "im").test(body)) {
-    fail(`Missing required PR metadata: ${required}`);
-  }
+  const marker = new RegExp(`(^|\\n)#{1,6}\\s*${required}\\b|(^|\\n)${required}\\s*[:：]`, "i");
+  if (!marker.test(body)) fail(`Missing required PR metadata: ${required}`);
 }
 
-const files = JSON.parse(api(`repos/${repository}/pulls/${prNumber}/files?per_page=100`));
+const files = api(`repos/${repository}/pulls/${prNumber}/files?per_page=100`);
 for (const file of files) {
   for (const fragment of blockedFragments) {
     if (file.filename.includes(fragment)) {
@@ -82,41 +78,34 @@ for (const file of files) {
   }
 }
 
-const checkRuns = JSON.parse(api(`repos/${repository}/commits/${expectedHeadSha}/check-runs?per_page=100`)).check_runs ?? [];
+const checkRuns = api(`repos/${repository}/commits/${expectedHeadSha}/check-runs?per_page=100`).check_runs ?? [];
 for (const requiredCheck of requiredChecks) {
-  const matching = checkRuns.filter((check) => check.name === requiredCheck);
-  if (matching.length === 0) fail(`Required check is missing: ${requiredCheck}`);
-  const latest = matching.at(-1);
+  const matches = checkRuns.filter((check) => check.name === requiredCheck);
+  if (matches.length === 0) fail(`Required check is missing: ${requiredCheck}`);
+  const latest = matches.at(-1);
   if (latest.status !== "completed" || latest.conclusion !== "success") {
     fail(`Required check is not successful: ${requiredCheck} (${latest.status}/${latest.conclusion})`);
   }
 }
-
-const strategy = readNestedScalar("merge", "strategy") ?? "squash";
-if (strategy !== "squash") fail(`Unsupported autonomous merge strategy: ${strategy}`);
 
 console.log(`Autonomous gate passed for PR #${prNumber} at ${expectedHeadSha}`);
 console.log(`Required checks: ${requiredChecks.join(", ")}`);
 console.log(`Changed files inspected: ${files.length}`);
 
 runGh([
-  "pr",
-  "merge",
-  String(prNumber),
-  "--repo",
-  repository,
+  "pr", "merge", String(prNumber),
+  "--repo", repository,
   "--squash",
   "--delete-branch",
-  "--match-head-commit",
-  expectedHeadSha,
+  "--match-head-commit", expectedHeadSha,
 ]);
 
-const mergedPr = JSON.parse(api(`repos/${repository}/pulls/${prNumber}`));
+const mergedPr = api(`repos/${repository}/pulls/${prNumber}`);
 if (mergedPr.merged !== true || !mergedPr.merge_commit_sha) {
   fail(`Merge command returned without a verified merged state for PR #${prNumber}`);
 }
 
-const mainRef = JSON.parse(api(`repos/${repository}/git/ref/heads/${baseBranch}`));
+const mainRef = api(`repos/${repository}/git/ref/heads/${baseBranch}`);
 if (mainRef.object?.sha !== mergedPr.merge_commit_sha) {
   fail(`Main does not point to verified merge commit ${mergedPr.merge_commit_sha}`);
 }

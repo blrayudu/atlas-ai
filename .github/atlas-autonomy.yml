@@ -1,0 +1,54 @@
+version: 1
+
+# Repository-level policy for the Atlas engineering loop.
+# This file describes the intended automation contract; it does not grant
+# GitHub permissions or bypass branch protection by itself.
+
+mode: assisted
+
+merge:
+  strategy: squash
+  require_ci: true
+  require_mergeable: true
+  require_human_for:
+    - secrets
+    - credentials
+    - billing
+    - destructive_database_changes
+    - authentication_authorization
+    - tenancy_security
+    - safety_policy
+    - real_outbound_communication
+    - major_architecture
+    - production_infrastructure
+
+validation:
+  commands:
+    - npm run lint
+    - npm run build
+  repair:
+    enabled: true
+    max_attempts: 3
+
+scope:
+  base_branch: main
+  require_focused_branch: true
+  allow_force_push: false
+  allow_history_rewrite: false
+
+required_pr_metadata:
+  - milestone
+  - scope
+  - safety
+  - validation
+  - known_limitations
+  - next_step
+
+verification:
+  require_merged_state: true
+  record_merge_commit: true
+
+notes:
+  - The policy is intentionally conservative while autonomous engineering is introduced.
+  - Real communication remains behind the existing engagement execution boundary.
+  - Changing mode to autonomous should be a deliberate repository/permission decision, not an implementation-side assumption.

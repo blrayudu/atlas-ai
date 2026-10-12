@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "validate:engineering": "node scripts/engineering/validate.mjs",
-    "test:engineering:runner": "node scripts/engineering/runner-smoke.mjs"
+    "test:engineering:runner": "node scripts/engineering/runner-smoke.mjs",
+    "engineering:autonomous": "node scripts/engineering/autonomous-agent.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",

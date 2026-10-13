@@ -1,10 +1,10 @@
 version: 1
 
 # Repository-level policy for the Atlas engineering loop.
-# This file describes the intended automation contract; it does not grant
-# GitHub permissions or bypass branch protection by itself.
+# Autonomous engineering is intentionally paused. All engineering changes
+# must follow the normal manual branch -> PR -> review -> merge process.
 
-mode: autonomous
+mode: manual
 
 merge:
   strategy: squash
@@ -50,7 +50,7 @@ required_pr_metadata:
   - next_step
 
 autonomous_gate:
-  require_policy_mode: autonomous
+  require_policy_mode: manual
   blocked_path_fragments:
     - .env
     - secrets
@@ -64,18 +64,14 @@ autonomous_gate:
     - security
     - lib/communication
     - lib/engagement
-  allowed_path_exact:
-    - .github/workflows/atlas-autonomous-run.yml
 
 verification:
   require_merged_state: true
   record_merge_commit: true
 
 notes:
-  - Autonomous mode is enabled only for changes that pass every configured gate.
-  - Required check names match the actual GitHub Actions check-run names: build and validate.
-  - The merge is pinned to the validated head SHA and the workflow verifies the resulting merge commit on main.
-  - Human-gated categories remain blocked by the autonomous merge workflow.
+  - Autonomous engineering execution is paused until the final product is ready.
+  - Engineering work continues through the normal manual branch, PR, review, CI, and merge process.
+  - The autonomous runtime trigger and autonomous merge workflow are disabled.
   - Real communication remains behind the existing engagement execution boundary.
-  - The autonomous coding agent itself still blocks all GitHub workflow-file changes; the allowlist above exists only for this explicitly maintained runtime trigger.
-  - The policy does not bypass branch protection or repository permission requirements.
+  - Vercel deployments are paused through the repository-level Vercel ignore command until the product is ready for deployment.

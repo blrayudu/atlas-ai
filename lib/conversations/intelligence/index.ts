@@ -13,6 +13,8 @@ export { analyzeConversationNextAction } from "./next-action";
 export type { ConversationNextActionAnalysis } from "./next-action";
 export { analyzeConversationResponsePlan } from "./response-plan";
 export type { ConversationResponsePlan } from "./response-plan";
+export { evaluateConversationResponseEligibility } from "./response-eligibility";
+export type { ConversationResponseEligibility } from "./response-eligibility";
 export type {
   ConversationAction,
   ConversationAnalysis,

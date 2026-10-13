@@ -11,6 +11,14 @@ export type {
   ConversationResponseGenerationInput,
   ConversationResponseGenerationResult,
 } from "./response-generation";
+export {
+  buildConversationOutboundExecutionCandidate,
+  CONVERSATION_OUTBOUND_EXECUTION_OUTCOMES,
+} from "./outbound-execution";
+export type {
+  ConversationOutboundExecutionCandidate,
+  ConversationOutboundExecutionOutcome,
+} from "./outbound-execution";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

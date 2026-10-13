@@ -29,6 +29,11 @@ export type {
   ConversationOutboundRuntimeRequest,
   ConversationOutboundRuntimeOutcome,
 } from "./outbound-runtime";
+export { executeConversationOutbound } from "./provider-execution";
+export type {
+  ConversationProviderExecutionInput,
+  ConversationProviderExecutionResult,
+} from "./provider-execution";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

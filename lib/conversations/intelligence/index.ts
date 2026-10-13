@@ -7,6 +7,8 @@ export type {
   ConversationState,
   ConversationStateAnalysis,
 } from "./state";
+export { analyzeConversationTimeline } from "./timeline";
+export type { ConversationTimelineAnalysis } from "./timeline";
 export type {
   ConversationAction,
   ConversationAnalysis,

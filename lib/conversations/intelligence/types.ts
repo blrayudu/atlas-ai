@@ -18,6 +18,7 @@ export const CONVERSATION_ACTIONS = [
   "FOLLOW_UP_LATER",
   "BOOK_APPOINTMENT",
   "STOP_CONTACT",
+  "WAIT_FOR_RESPONSE",
   "REVIEW",
 ] as const;
 

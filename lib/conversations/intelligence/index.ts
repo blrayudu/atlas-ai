@@ -2,6 +2,11 @@ export {
   analyzeLatestConversationMessage,
   classifyConversationIntent,
 } from "./classifier";
+export { analyzeConversationState } from "./state";
+export type {
+  ConversationState,
+  ConversationStateAnalysis,
+} from "./state";
 export type {
   ConversationAction,
   ConversationAnalysis,

@@ -36,6 +36,8 @@ export type {
 } from "./provider-execution";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
+export { analyzeConversationProviderExecution } from "./provider-execution-analysis";
+export type { ConversationProviderExecutionAnalysis } from "./provider-execution-analysis";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

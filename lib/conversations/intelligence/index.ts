@@ -25,6 +25,8 @@ export {
 export type {
   ConversationResponseDecisionAnalysis,
 } from "./response-decision-analysis";
+export { analyzeConversationIntelligence } from "./conversation-analysis";
+export type { ConversationIntelligenceAnalysis } from "./conversation-analysis";
 export type {
   ConversationAction,
   ConversationAnalysis,

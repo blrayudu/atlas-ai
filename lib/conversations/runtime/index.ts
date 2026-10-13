@@ -21,6 +21,14 @@ export type {
 } from "./outbound-execution";
 export { approveConversationOutboundExecution } from "./outbound-approval";
 export type { ConversationOutboundExecutionApproval } from "./outbound-approval";
+export {
+  buildConversationOutboundRuntimeRequest,
+  CONVERSATION_OUTBOUND_RUNTIME_OUTCOMES,
+} from "./outbound-runtime";
+export type {
+  ConversationOutboundRuntimeRequest,
+  ConversationOutboundRuntimeOutcome,
+} from "./outbound-runtime";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

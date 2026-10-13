@@ -1,0 +1,45 @@
+import type { ConversationResponseDecision } from "../intelligence/response-decision";
+import type {
+  ConversationResponseCandidate,
+  ConversationRuntimeOutcome,
+} from "./types";
+
+export type { ConversationResponseCandidate, ConversationRuntimeOutcome } from "./types";
+export { CONVERSATION_RUNTIME_OUTCOMES } from "./types";
+
+export function buildConversationResponseCandidate(
+  decision: ConversationResponseDecision,
+  generatedContent: string | null = null,
+): ConversationResponseCandidate {
+  let outcome: ConversationRuntimeOutcome = "GENERATED";
+  let content = generatedContent;
+  const reasons = [...decision.reasons];
+
+  if (decision.requiresHumanReview || decision.action === "REVIEW") {
+    outcome = "REVIEW";
+    content = null;
+    reasons.push("Human review is required before generating or sending a response.");
+  } else if (decision.action === "STOP_CONTACT") {
+    outcome = "BLOCKED";
+    content = null;
+    reasons.push("Contact is explicitly blocked by the conversation decision.");
+  } else if (decision.action === "WAIT_FOR_RESPONSE") {
+    outcome = "WAIT_FOR_RESPONSE";
+    content = null;
+    reasons.push("The latest conversation state requires waiting for the prospect response.");
+  } else if (!generatedContent?.trim()) {
+    outcome = "REVIEW";
+    content = null;
+    reasons.push("No generated response content is available for the eligible action.");
+  }
+
+  return {
+    businessId: decision.businessId,
+    conversationId: decision.conversationId,
+    action: decision.action,
+    objective: decision.objective,
+    outcome,
+    content,
+    reasons,
+  };
+}

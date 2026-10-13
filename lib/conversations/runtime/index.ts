@@ -6,6 +6,11 @@ import type {
 
 export type { ConversationResponseCandidate, ConversationRuntimeOutcome } from "./types";
 export { CONVERSATION_RUNTIME_OUTCOMES } from "./types";
+export { generateConversationResponse } from "./response-generation";
+export type {
+  ConversationResponseGenerationInput,
+  ConversationResponseGenerationResult,
+} from "./response-generation";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

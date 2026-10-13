@@ -19,6 +19,8 @@ export type {
   ConversationOutboundExecutionCandidate,
   ConversationOutboundExecutionOutcome,
 } from "./outbound-execution";
+export { approveConversationOutboundExecution } from "./outbound-approval";
+export type { ConversationOutboundExecutionApproval } from "./outbound-approval";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

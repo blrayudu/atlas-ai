@@ -38,6 +38,8 @@ export { buildConversationProviderExecutionAudit } from "./provider-execution-au
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { analyzeConversationProviderExecution } from "./provider-execution-analysis";
 export type { ConversationProviderExecutionAnalysis } from "./provider-execution-analysis";
+export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";
+export type { ConversationProviderExecutionIdentity } from "./provider-execution-identity";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

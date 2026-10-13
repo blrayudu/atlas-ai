@@ -15,6 +15,16 @@ export { analyzeConversationResponsePlan } from "./response-plan";
 export type { ConversationResponsePlan } from "./response-plan";
 export { evaluateConversationResponseEligibility } from "./response-eligibility";
 export type { ConversationResponseEligibility } from "./response-eligibility";
+export { analyzeConversationResponseDecision } from "./response-decision";
+export type { ConversationResponseDecision } from "./response-decision";
+export { buildConversationResponseDecisionAudit } from "./response-decision-audit";
+export type { ConversationResponseDecisionAudit } from "./response-decision-audit";
+export {
+  analyzeConversationResponseDecisionAnalysis,
+} from "./response-decision-analysis";
+export type {
+  ConversationResponseDecisionAnalysis,
+} from "./response-decision-analysis";
 export type {
   ConversationAction,
   ConversationAnalysis,

@@ -11,6 +11,8 @@ export { analyzeConversationTimeline } from "./timeline";
 export type { ConversationTimelineAnalysis } from "./timeline";
 export { analyzeConversationNextAction } from "./next-action";
 export type { ConversationNextActionAnalysis } from "./next-action";
+export { analyzeConversationResponsePlan } from "./response-plan";
+export type { ConversationResponsePlan } from "./response-plan";
 export type {
   ConversationAction,
   ConversationAnalysis,

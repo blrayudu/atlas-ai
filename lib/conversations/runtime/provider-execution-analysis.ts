@@ -10,6 +10,7 @@ import {
   executeConversationOutbound,
   type ConversationProviderExecutionInput,
 } from "./provider-execution";
+import { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";
 
 export type ConversationProviderExecutionAnalysis = {
   execution: Awaited<ReturnType<typeof executeConversationOutbound>>;
@@ -21,9 +22,13 @@ export async function analyzeConversationProviderExecution(
   input: ConversationProviderExecutionInput & { message: CommunicationMessage },
 ): Promise<ConversationProviderExecutionAnalysis> {
   const execution = await executeConversationOutbound(provider, input);
+  const identity = buildConversationProviderExecutionIdentity(
+    input.message,
+    input.request.conversationId,
+  );
 
   return {
     execution,
-    audit: buildConversationProviderExecutionAudit(execution),
+    audit: buildConversationProviderExecutionAudit(execution, identity),
   };
 }

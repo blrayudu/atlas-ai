@@ -1,8 +1,10 @@
 import type { ConversationProviderExecutionResult } from "./provider-execution";
+import type { ConversationProviderExecutionIdentity } from "./provider-execution-identity";
 
 export type ConversationProviderExecutionAudit = {
   businessId: string;
   conversationId: string;
+  executionKey: string;
   executed: boolean;
   outcome: ConversationProviderExecutionResult["outcome"];
   providerId: string | null;
@@ -13,10 +15,12 @@ export type ConversationProviderExecutionAudit = {
 
 export function buildConversationProviderExecutionAudit(
   execution: ConversationProviderExecutionResult,
+  identity: ConversationProviderExecutionIdentity,
 ): ConversationProviderExecutionAudit {
   return {
     businessId: execution.businessId,
     conversationId: execution.conversationId,
+    executionKey: identity.key,
     executed: execution.executed,
     outcome: execution.outcome,
     providerId: execution.result?.providerId ?? null,

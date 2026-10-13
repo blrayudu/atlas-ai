@@ -4,10 +4,13 @@ import type {
   CommunicationSendResult,
 } from "@/lib/communication/types";
 import type { ConversationOutboundRuntimeRequest } from "./outbound-runtime";
+import { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";
+import { evaluateConversationProviderExecutionIdempotency } from "./provider-execution-idempotency";
 
 export type ConversationProviderExecutionInput = {
   request: ConversationOutboundRuntimeRequest;
   message: CommunicationMessage;
+  executedKeys?: readonly string[];
 };
 
 export type ConversationProviderExecutionResult = {
@@ -78,6 +81,28 @@ export async function executeConversationOutbound(
       conversationId: request.conversationId,
       executed: false,
       outcome: "REVIEW",
+      result: null,
+      reasons,
+    };
+  }
+
+  const identity = buildConversationProviderExecutionIdentity(
+    message,
+    request.conversationId,
+  );
+  const idempotency = evaluateConversationProviderExecutionIdempotency(
+    identity,
+    input.executedKeys,
+  );
+
+  if (idempotency.duplicate) {
+    reasons.push(idempotency.reason);
+
+    return {
+      businessId: request.businessId,
+      conversationId: request.conversationId,
+      executed: false,
+      outcome: "BLOCKED",
       result: null,
       reasons,
     };

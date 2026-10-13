@@ -40,6 +40,8 @@ export { analyzeConversationProviderExecution } from "./provider-execution-analy
 export type { ConversationProviderExecutionAnalysis } from "./provider-execution-analysis";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";
 export type { ConversationProviderExecutionIdentity } from "./provider-execution-identity";
+export { evaluateConversationProviderExecutionIdempotency } from "./provider-execution-idempotency";
+export type { ConversationProviderExecutionIdempotency } from "./provider-execution-idempotency";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

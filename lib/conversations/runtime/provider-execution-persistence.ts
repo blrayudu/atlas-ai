@@ -41,6 +41,11 @@ export async function executeAndPersistConversationProviderExecution(
     ...input,
     executedKeys: [...executedKeys],
   });
+
+  if (existingReceipt) {
+    return { execution, receipt: existingReceipt };
+  }
+
   const audit = buildConversationProviderExecutionAudit(execution, identity);
   const receipt = store.save(buildConversationProviderExecutionReceipt(audit));
 

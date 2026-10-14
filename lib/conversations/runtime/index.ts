@@ -42,6 +42,8 @@ export { buildConversationProviderExecutionIdentity } from "./provider-execution
 export type { ConversationProviderExecutionIdentity } from "./provider-execution-identity";
 export { evaluateConversationProviderExecutionIdempotency } from "./provider-execution-idempotency";
 export type { ConversationProviderExecutionIdempotency } from "./provider-execution-idempotency";
+export { buildConversationProviderExecutionReceipt } from "./provider-execution-receipt";
+export type { ConversationProviderExecutionReceipt } from "./provider-execution-receipt";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

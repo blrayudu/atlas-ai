@@ -70,6 +70,18 @@ export type {
   ConversationProviderExecutionReceiptHealthDisposition,
   ConversationProviderExecutionReceiptHealthDispositionResult,
 } from "./provider-execution-receipt-health-disposition";
+export {
+  reviewConversationProviderExecutionReceiptHealth,
+} from "./provider-execution-receipt-health-review";
+export type {
+  ConversationProviderExecutionReceiptHealthReview,
+} from "./provider-execution-receipt-health-review";
+export {
+  summarizeConversationProviderExecutionReceiptHealthReview,
+} from "./provider-execution-receipt-health-review-summary";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewSummary,
+} from "./provider-execution-receipt-health-review-summary";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

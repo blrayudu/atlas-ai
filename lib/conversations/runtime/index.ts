@@ -107,6 +107,12 @@ export {
 export type {
   ConversationProviderExecutionReceiptHealthReviewRecordAnalysis,
 } from "./provider-execution-receipt-health-review-record-analysis";
+export {
+  createLocalStorageConversationProviderExecutionReceiptHealthReviewRecordStore,
+} from "./provider-execution-receipt-health-review-record-store";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordStore,
+} from "./provider-execution-receipt-health-review-record-store";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

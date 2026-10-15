@@ -89,6 +89,12 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewAction,
   ConversationProviderExecutionReceiptHealthReviewActionResult,
 } from "./provider-execution-receipt-health-review-action";
+export {
+  buildConversationProviderExecutionReceiptHealthReviewAudit,
+} from "./provider-execution-receipt-health-review-audit";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewAudit,
+} from "./provider-execution-receipt-health-review-audit";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

@@ -82,6 +82,13 @@ export {
 export type {
   ConversationProviderExecutionReceiptHealthReviewSummary,
 } from "./provider-execution-receipt-health-review-summary";
+export {
+  determineConversationProviderExecutionReceiptHealthReviewAction,
+} from "./provider-execution-receipt-health-review-action";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewAction,
+  ConversationProviderExecutionReceiptHealthReviewActionResult,
+} from "./provider-execution-receipt-health-review-action";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

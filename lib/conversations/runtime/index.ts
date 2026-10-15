@@ -132,6 +132,12 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityStatus,
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityStatusResult,
 } from "./provider-execution-receipt-health-review-record-integrity-status";
+export {
+  summarizeConversationProviderExecutionReceiptHealthReviewRecordIntegrity,
+} from "./provider-execution-receipt-health-review-record-integrity-summary";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegritySummary,
+} from "./provider-execution-receipt-health-review-record-integrity-summary";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

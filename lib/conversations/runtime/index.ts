@@ -167,13 +167,6 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeResult,
 } from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome";
 export {
-  determineConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcome,
-} from "./provider-execution-receipt-health-review-record-integrity-outcome";
-export type {
-  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcome,
-  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcomeResult,
-} from "./provider-execution-receipt-health-review-record-integrity-outcome";
-export {
   buildConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcomeAudit,
 } from "./provider-execution-receipt-health-review-record-integrity-outcome-audit";
 export type {
@@ -185,6 +178,12 @@ export {
 export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionAudit,
 } from "./provider-execution-receipt-health-review-record-integrity-next-action-audit";
+export {
+  buildConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAudit,
+} from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAudit,
+} from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

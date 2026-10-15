@@ -46,6 +46,8 @@ export { buildConversationProviderExecutionReceipt } from "./provider-execution-
 export type { ConversationProviderExecutionReceipt } from "./provider-execution-receipt";
 export { createLocalStorageConversationProviderExecutionReceiptStore } from "./provider-execution-receipt-store";
 export type { ConversationProviderExecutionReceiptStore } from "./provider-execution-receipt-store";
+export { persistConversationProviderExecutionReceipt } from "./provider-execution-receipt-persistence";
+export type { ConversationProviderExecutionReceiptPersistence } from "./provider-execution-receipt-persistence";
 
 export function buildConversationResponseCandidate(
   decision: ConversationResponseDecision,

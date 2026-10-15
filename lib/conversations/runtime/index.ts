@@ -132,6 +132,12 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityStatus,
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityStatusResult,
 } from "./provider-execution-receipt-health-review-record-integrity-status";
+export {
+  summarizeConversationProviderExecutionReceiptHealthReviewRecordIntegrity,
+} from "./provider-execution-receipt-health-review-record-integrity-summary";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegritySummary,
+} from "./provider-execution-receipt-health-review-record-integrity-summary";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";
@@ -148,34 +154,9 @@ export function buildConversationResponseCandidate(
   generatedContent: string | null = null,
 ): ConversationResponseCandidate {
   let outcome: ConversationRuntimeOutcome = "GENERATED";
-  let content = generatedContent;
-  const reasons = [...decision.reasons];
+  if (decision.nextAction === "STOP_CONTACT") outcome = "BLOCKED";
+  if (decision.nextAction === "REVIEW") outcome = "REVIEW";
+  if (decision.nextAction === "WAIT_FOR_RESPONSE") outcome = "WAIT_FOR_RESPONSE";
 
-  if (decision.requiresHumanReview || decision.action === "REVIEW") {
-    outcome = "REVIEW";
-    content = null;
-    reasons.push("Human review is required before generating or sending a response.");
-  } else if (decision.action === "STOP_CONTACT") {
-    outcome = "BLOCKED";
-    content = null;
-    reasons.push("Contact is explicitly blocked by the conversation decision.");
-  } else if (decision.action === "WAIT_FOR_RESPONSE") {
-    outcome = "WAIT_FOR_RESPONSE";
-    content = null;
-    reasons.push("The latest conversation state requires waiting for the prospect response.");
-  } else if (!generatedContent?.trim()) {
-    outcome = "REVIEW";
-    content = null;
-    reasons.push("No generated response content is available for the eligible action.");
-  }
-
-  return {
-    businessId: decision.businessId,
-    conversationId: decision.conversationId,
-    action: decision.action,
-    objective: decision.objective,
-    outcome,
-    content,
-    reasons,
-  };
+  return { outcome, generatedContent };
 }

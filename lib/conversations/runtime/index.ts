@@ -34,6 +34,13 @@ export type {
   ConversationProviderExecutionInput,
   ConversationProviderExecutionResult,
 } from "./provider-execution";
+export {
+  executeAndPersistConversationProviderExecution,
+} from "./provider-execution-receipt-persistence";
+export type {
+  ConversationProviderExecutionPersistenceInput,
+  ConversationProviderExecutionPersistenceResult,
+} from "./provider-execution-receipt-persistence";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { analyzeConversationProviderExecution } from "./provider-execution-analysis";

@@ -51,6 +51,11 @@ export { analyzeConversationProviderExecutionReceiptIntegrity } from "./provider
 export type { ConversationProviderExecutionReceiptIntegrity } from "./provider-execution-receipt-integrity";
 export { analyzeConversationProviderExecutionReceiptHealth } from "./provider-execution-receipt-health";
 export type { ConversationProviderExecutionReceiptHealth } from "./provider-execution-receipt-health";
+export { analyzeConversationProviderExecutionReceiptHealthStatus } from "./provider-execution-receipt-health-status";
+export type {
+  ConversationProviderExecutionReceiptHealthStatus,
+  ConversationProviderExecutionReceiptHealthStatusResult,
+} from "./provider-execution-receipt-health-status";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

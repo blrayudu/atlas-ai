@@ -190,6 +190,13 @@ export {
 export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditAnalysis,
 } from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit-analysis";
+export {
+  analyzeConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatus,
+} from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit-status";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatus,
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatusResult,
+} from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit-status";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

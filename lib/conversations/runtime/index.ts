@@ -197,6 +197,12 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatus,
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatusResult,
 } from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit-status";
+export {
+  summarizeConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatus,
+} from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit-status-summary";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionOutcomeAuditStatusSummary,
+} from "./provider-execution-receipt-health-review-record-integrity-next-action-outcome-audit-status-summary";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

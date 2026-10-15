@@ -20,6 +20,8 @@ export function summarizeConversationProviderExecutionReceiptHealthReview(
   return {
     businessId: review.businessId,
     reviewRequired: review.reviewRequired,
-    reasons: [...review.disposition.recommendation.reasons],
+    reasons: review.disposition.recommendation.healthStatus.health.issues.flatMap(
+      (issue) => issue.reasons,
+    ),
   };
 }

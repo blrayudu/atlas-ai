@@ -113,6 +113,12 @@ export {
 export type {
   ConversationProviderExecutionReceiptHealthReviewRecordStore,
 } from "./provider-execution-receipt-health-review-record-store";
+export {
+  analyzeConversationProviderExecutionReceiptHealthReviewRecordStore,
+} from "./provider-execution-receipt-health-review-record-store-analysis";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordStoreAnalysis,
+} from "./provider-execution-receipt-health-review-record-store-analysis";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

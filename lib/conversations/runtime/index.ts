@@ -47,6 +47,8 @@ export { analyzeConversationProviderExecutionReceipt } from "./provider-executio
 export type { ConversationProviderExecutionReceiptAnalysis } from "./provider-execution-receipt-analysis";
 export { summarizeConversationProviderExecutionReceipts } from "./provider-execution-receipt-summary";
 export type { ConversationProviderExecutionReceiptSummary } from "./provider-execution-receipt-summary";
+export { analyzeConversationProviderExecutionReceiptIntegrity } from "./provider-execution-receipt-integrity";
+export type { ConversationProviderExecutionReceiptIntegrity } from "./provider-execution-receipt-integrity";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

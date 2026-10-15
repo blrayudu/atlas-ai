@@ -41,10 +41,12 @@ export type {
   ConversationProviderExecutionPersistenceInput,
   ConversationProviderExecutionPersistenceResult,
 } from "./provider-execution-receipt-persistence";
-export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
-export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { analyzeConversationProviderExecution } from "./provider-execution-analysis";
 export type { ConversationProviderExecutionAnalysis } from "./provider-execution-analysis";
+export { analyzeConversationProviderExecutionReceipt } from "./provider-execution-receipt-analysis";
+export type { ConversationProviderExecutionReceiptAnalysis } from "./provider-execution-receipt-analysis";
+export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
+export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";
 export type { ConversationProviderExecutionIdentity } from "./provider-execution-identity";
 export { evaluateConversationProviderExecutionIdempotency } from "./provider-execution-idempotency";

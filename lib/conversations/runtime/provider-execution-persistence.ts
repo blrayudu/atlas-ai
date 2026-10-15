@@ -33,7 +33,7 @@ export async function executeAndPersistConversationProviderExecution(
   const existingReceipt = store.get(identity.key);
   const executedKeys = new Set(input.executedKeys ?? []);
 
-  if (existingReceipt) {
+  if (existingReceipt?.executed) {
     executedKeys.add(identity.key);
   }
 
@@ -42,7 +42,7 @@ export async function executeAndPersistConversationProviderExecution(
     executedKeys: [...executedKeys],
   });
 
-  if (existingReceipt) {
+  if (existingReceipt?.executed) {
     return { execution, receipt: existingReceipt };
   }
 

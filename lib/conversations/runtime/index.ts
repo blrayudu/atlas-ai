@@ -159,6 +159,13 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextAction,
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityNextActionResult,
 } from "./provider-execution-receipt-health-review-record-integrity-next-action";
+export {
+  determineConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcome,
+} from "./provider-execution-receipt-health-review-record-integrity-outcome";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcome,
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcomeResult,
+} from "./provider-execution-receipt-health-review-record-integrity-outcome";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

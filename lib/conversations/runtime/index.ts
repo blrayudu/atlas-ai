@@ -63,6 +63,13 @@ export type {
   ConversationProviderExecutionReceiptHealthRecommendation,
   ConversationProviderExecutionReceiptHealthRecommendationResult,
 } from "./provider-execution-receipt-health-recommendation";
+export {
+  determineConversationProviderExecutionReceiptHealthDisposition,
+} from "./provider-execution-receipt-health-disposition";
+export type {
+  ConversationProviderExecutionReceiptHealthDisposition,
+  ConversationProviderExecutionReceiptHealthDispositionResult,
+} from "./provider-execution-receipt-health-disposition";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

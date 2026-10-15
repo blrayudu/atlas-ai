@@ -166,6 +166,12 @@ export type {
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcome,
   ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcomeResult,
 } from "./provider-execution-receipt-health-review-record-integrity-outcome";
+export {
+  buildConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcomeAudit,
+} from "./provider-execution-receipt-health-review-record-integrity-outcome-audit";
+export type {
+  ConversationProviderExecutionReceiptHealthReviewRecordIntegrityOutcomeAudit,
+} from "./provider-execution-receipt-health-review-record-integrity-outcome-audit";
 export { buildConversationProviderExecutionAudit } from "./provider-execution-audit";
 export type { ConversationProviderExecutionAudit } from "./provider-execution-audit";
 export { buildConversationProviderExecutionIdentity } from "./provider-execution-identity";

@@ -19,7 +19,6 @@ export default function Home() {
         <div className="hidden items-center gap-8 text-sm text-zinc-400 md:flex">
           <a className="transition hover:text-white" href="#how-it-works">How it works</a>
           <a className="transition hover:text-white" href="#pipeline">Pipeline</a>
-          <Link className="transition hover:text-white" href="/engineering">Engineering</Link>
           <Link className="transition hover:text-white" href="/pricing">Pricing</Link>
         </div>
         <Link href="/dashboard" className="rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200">
@@ -97,25 +96,12 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-7xl px-6 pb-24 lg:px-8 lg:pb-32">
-        <div className="relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] px-6 py-16 text-center sm:px-12">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(255,255,255,0.08),transparent_55%)]" />
-          <div className="relative mx-auto max-w-2xl">
-            <p className="text-sm font-medium uppercase tracking-[0.2em] text-zinc-500">Engineering visibility</p>
-            <h2 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">See what Atlas is building.</h2>
-            <p className="mt-5 text-lg leading-8 text-zinc-400">Track the autonomous engineering queue, current milestone, verified state, and next approved task without asking for a status update.</p>
-            <Link href="/engineering" className="mt-8 inline-flex rounded-xl bg-white px-6 py-3.5 font-semibold text-zinc-950 transition hover:bg-zinc-200">Open engineering →</Link>
-          </div>
-        </div>
-      </section>
-
       <footer className="border-t border-white/10">
         <div className="mx-auto flex max-w-7xl flex-col gap-4 px-6 py-8 text-sm text-zinc-500 sm:flex-row sm:items-center sm:justify-between lg:px-8">
           <div>© 2026 Atlas AI. Autonomous acquisition, with control.</div>
           <div className="flex gap-5">
             <Link className="transition hover:text-zinc-200" href="/pricing">Pricing</Link>
             <Link className="transition hover:text-zinc-200" href="/dashboard">Command center</Link>
-            <Link className="transition hover:text-zinc-200" href="/engineering">Engineering</Link>
             <Link className="transition hover:text-zinc-200" href="/demo">Demo</Link>
           </div>
         </div>

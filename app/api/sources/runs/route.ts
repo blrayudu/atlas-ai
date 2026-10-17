@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getCurrentBusiness } from "@/lib/auth/tenant";
+import { listProductionDiscoveryRuns, requestProductionDiscoveryRun } from "@/lib/infrastructure/supabase/sources";
+
+export const runtime = "nodejs";
+
+export async function GET() {
+  const business = await getCurrentBusiness();
+  if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  try { return NextResponse.json({ runs: await listProductionDiscoveryRuns(business.id) }, { headers: { "Cache-Control": "no-store" } }); }
+  catch { return NextResponse.json({ error: "Unable to load discovery runs." }, { status: 500 }); }
+}
+
+export async function POST(request: NextRequest) {
+  const business = await getCurrentBusiness();
+  if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+  let body: unknown;
+  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 }); }
+  if (!body || typeof body !== "object" || typeof (body as Record<string, unknown>).sourceId !== "string") {
+    return NextResponse.json({ error: "sourceId is required." }, { status: 400 });
+  }
+  try {
+    const run = await requestProductionDiscoveryRun((body as Record<string, unknown>).sourceId as string, business.id);
+    if (!run) return NextResponse.json({ error: "Source not found." }, { status: 404 });
+    return NextResponse.json({ run }, { status: 201 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unable to request discovery run.";
+    return NextResponse.json({ error: message }, { status: 409 });
+  }
+}

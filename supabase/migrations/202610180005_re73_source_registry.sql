@@ -45,9 +45,7 @@ using (business_id = public.current_business_id())
 with check (business_id = public.current_business_id());
 
 create or replace function public.set_discovery_sources_updated_at()
-returns trigger
-language plpgsql
-as $$
+returns trigger language plpgsql as $$
 begin
   new.updated_at = now();
   return new;
@@ -55,6 +53,5 @@ end;
 $$;
 
 drop trigger if exists discovery_sources_updated_at on public.discovery_sources;
-create trigger discovery_sources_updated_at
-before update on public.discovery_sources
+create trigger discovery_sources_updated_at before update on public.discovery_sources
 for each row execute function public.set_discovery_sources_updated_at();

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { listProductionLeads } from "@/lib/leads/api";
 import { LEAD_STATUSES, type Lead, type LeadStatus } from "@/lib/leads/types";
 import { getLeadPriority } from "@/lib/leads/scoring";
@@ -18,24 +18,23 @@ export default function LeadsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const refresh = useCallback(async () => {
     setLoading(true);
     setError(null);
-    listProductionLeads({ status, search })
-      .then((next) => {
-        if (active) setLeads(next);
-      })
-      .catch((err) => {
-        if (active) setError(err instanceof Error ? err.message : "Unable to load leads.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
+    try {
+      const next = await listProductionLeads({ status, search });
+      setLeads(next);
+      setSelected((current) => (current && next.some((lead) => lead.id === current.id) ? current : null));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to load leads.");
+    } finally {
+      setLoading(false);
+    }
   }, [search, status]);
+
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
 
   const filtered = useMemo(() => leads, [leads]);
 

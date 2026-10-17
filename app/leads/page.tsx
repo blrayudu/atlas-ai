@@ -33,7 +33,10 @@ export default function LeadsPage() {
   }, [search, status]);
 
   useEffect(() => {
-    void refresh();
+    const timer = window.setTimeout(() => {
+      void refresh();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [refresh]);
 
   const filtered = useMemo(() => leads, [leads]);

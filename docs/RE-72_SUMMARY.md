@@ -1,0 +1,1 @@
+RE-72 adds a production customer-data import path to the Leads surface. The import is authenticated, tenant-scoped, bounded, CSV-only, requires deterministic identity, deduplicates against existing email/phone matches, and reports created/updated/rejected rows. No outbound automation is triggered.

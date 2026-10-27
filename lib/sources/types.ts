@@ -17,6 +17,11 @@ export type DiscoverySource = {
   enabled: boolean;
   status: SourceStatus;
   config: Record<string, unknown>;
+  minIntervalSeconds: number;
+  dailyRunLimit: number;
+  consecutiveFailures: number;
+  lastError?: string;
+  lastSuccessAt?: string;
   lastRunAt?: string;
   createdAt: string;
   updatedAt: string;

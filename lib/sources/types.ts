@@ -19,6 +19,9 @@ export type DiscoverySource = {
   config: Record<string, unknown>;
   minIntervalSeconds: number;
   dailyRunLimit: number;
+  minOpportunityScore: number;
+  requireIdentity: boolean;
+  requireEvidence: boolean;
   consecutiveFailures: number;
   lastError?: string;
   lastSuccessAt?: string;
@@ -37,5 +40,6 @@ export type DiscoveryRun = {
   completedAt?: string;
   discoveredCount: number;
   createdCount: number;
+  rejectedCount: number;
   error?: string;
 };

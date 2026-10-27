@@ -21,9 +21,7 @@ export type JobHandlerResult = Record<string, unknown>;
 type JobHandler = (job: ProductionJob) => Promise<JobHandlerResult>;
 
 function requireObjectPayload(job: ProductionJob): Record<string, unknown> {
-  if (!job.payload || typeof job.payload !== "object" || Array.isArray(job.payload)) {
-    throw new Error("Job payload must be an object.");
-  }
+  if (!job.payload || typeof job.payload !== "object" || Array.isArray(job.payload)) throw new Error("Job payload must be an object.");
   return job.payload;
 }
 
@@ -45,20 +43,15 @@ async function executeDiscoveryRun(job: ProductionJob): Promise<JobHandlerResult
   const startedRun = await startProductionDiscoveryRun(runId, job.business_id);
   if (!startedRun) throw new Error("Discovery run could not be claimed.");
 
-  const adapter = getDiscoveryAdapter(context.source.kind);
+  const adapter = getDiscoveryAdapter(context.source);
   if (!adapter) {
     await finishProductionDiscoveryRun(runId, job.business_id, {
       status: "DEFERRED",
       discoveredCount: 0,
       createdCount: 0,
-      error: `Source kind ${context.source.kind} has no approved execution adapter.`,
+      error: `Source kind/provider ${context.source.kind}/${String(context.source.config.provider ?? "unspecified")} has no approved execution adapter.`,
     });
-    return {
-      outcome: "DEFERRED",
-      runId,
-      sourceKind: context.source.kind,
-      autonomousExecution: false,
-    };
+    return { outcome: "DEFERRED", runId, sourceKind: context.source.kind, autonomousExecution: false };
   }
 
   try {
@@ -95,64 +88,30 @@ async function executeDiscoveryRun(job: ProductionJob): Promise<JobHandlerResult
       createdCount += 1;
     }
 
-    await finishProductionDiscoveryRun(runId, job.business_id, {
-      status: "SUCCEEDED",
-      discoveredCount: discovered.length,
-      createdCount,
-    });
-
-    return {
-      outcome: "SUCCEEDED",
-      runId,
-      sourceKind: context.source.kind,
-      discoveredCount: discovered.length,
-      createdCount,
-      autonomousExecution: false,
-    };
+    await finishProductionDiscoveryRun(runId, job.business_id, { status: "SUCCEEDED", discoveredCount: discovered.length, createdCount });
+    return { outcome: "SUCCEEDED", runId, sourceKind: context.source.kind, discoveredCount: discovered.length, createdCount, autonomousExecution: false };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Discovery execution failed.";
-    await finishProductionDiscoveryRun(runId, job.business_id, {
-      status: "FAILED",
-      discoveredCount: 0,
-      createdCount: 0,
-      error: message,
-    });
+    await finishProductionDiscoveryRun(runId, job.business_id, { status: "FAILED", discoveredCount: 0, createdCount: 0, error: message });
     throw error;
   }
 }
 
 const handlers: Record<string, JobHandler> = {
-  async DISCOVERY_RUN(job) {
-    return executeDiscoveryRun(job);
-  },
-
+  async DISCOVERY_RUN(job) { return executeDiscoveryRun(job); },
   async INTELLIGENCE_REFRESH(job) {
     requireObjectPayload(job);
     const events = await listProductionRevenueEvents(job.business_id);
     const snapshot = buildRevenueIntelligence(job.business_id, events);
-
-    return {
-      outcome: "COMPUTED",
-      opportunities: snapshot.funnel.opportunities,
-      appointments: snapshot.funnel.appointments,
-      customers: snapshot.funnel.customers,
-      recommendationCount: snapshot.recommendations.length,
-    };
+    return { outcome: "COMPUTED", opportunities: snapshot.funnel.opportunities, appointments: snapshot.funnel.appointments, customers: snapshot.funnel.customers, recommendationCount: snapshot.recommendations.length };
   },
-
   async FOLLOW_UP_EXECUTION(job) {
     requireObjectPayload(job);
     throw new Error("Follow-up execution is not enabled in RE-71; no outbound action was attempted.");
   },
 };
 
-export type WorkerRunSummary = {
-  recovered: number;
-  claimed: number;
-  succeeded: number;
-  retried: number;
-  failed: number;
-};
+export type WorkerRunSummary = { recovered: number; claimed: number; succeeded: number; retried: number; failed: number };
 
 export async function runProductionJobWorker(limit = 10): Promise<WorkerRunSummary> {
   const recovered = await recoverStaleProductionJobs();
@@ -163,25 +122,20 @@ export async function runProductionJobWorker(limit = 10): Promise<WorkerRunSumma
 
   for (const job of jobs) {
     const handler = handlers[job.kind];
-
     if (!handler) {
       await markProductionJobFailed(job.id, `Unsupported job kind: ${job.kind}`, false);
       failed += 1;
       continue;
     }
-
     try {
-      const result = await handler(job);
-      await markProductionJobSucceeded(job.id, result);
+      await markProductionJobSucceeded(job.id, await handler(job));
       succeeded += 1;
     } catch (error) {
       const message = error instanceof Error ? error.message : "Unknown job execution failure.";
       const retry = job.attempts < job.max_attempts;
       await markProductionJobFailed(job.id, message, retry);
-      if (retry) retried += 1;
-      else failed += 1;
+      if (retry) retried += 1; else failed += 1;
     }
   }
-
   return { recovered, claimed: jobs.length, succeeded, retried, failed };
 }

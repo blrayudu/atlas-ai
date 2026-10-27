@@ -6,16 +6,22 @@ import { SOURCE_KINDS, SOURCE_STATUSES, type SourceKind, type SourceStatus } fro
 export const runtime = "nodejs";
 
 function sanitizeConfig(kind: SourceKind, input: unknown) {
-  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
-  if (kind !== "API") return {};
+  if (!input || typeof input !== "object" || Array.isArray(input) || kind !== "API") return {};
   const value = input as Record<string, unknown>;
   const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
-  if (provider !== "YELP_FUSION") return {};
-  return {
-    provider,
-    location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "",
-    term: typeof value.term === "string" ? value.term.trim().slice(0, 100) : "",
-  };
+  if (provider === "YELP_FUSION") {
+    return { provider, location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "", term: typeof value.term === "string" ? value.term.trim().slice(0, 100) : "" };
+  }
+  if (provider === "GOOGLE_PLACES") {
+    return {
+      provider,
+      location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "",
+      term: typeof value.term === "string" ? value.term.trim().slice(0, 140) : "",
+      regionCode: typeof value.regionCode === "string" ? value.regionCode.trim().slice(0, 2).toUpperCase() : "",
+      openNow: value.openNow === true,
+    };
+  }
+  return {};
 }
 
 export async function GET() {
@@ -37,6 +43,7 @@ export async function POST(request: NextRequest) {
 
   const config = sanitizeConfig(kind, value.config);
   if (kind === "API" && config.provider === "YELP_FUSION" && (!config.location || !config.term)) return NextResponse.json({ error: "Yelp Fusion sources require a location and search term." }, { status: 400 });
+  if (kind === "API" && config.provider === "GOOGLE_PLACES" && (!config.location || !config.term)) return NextResponse.json({ error: "Google Places sources require a location and search term." }, { status: 400 });
 
   try {
     return NextResponse.json({ source: await createProductionSource({ businessId: business.id, sourceKey: value.sourceKey.trim(), name: value.name.trim(), kind, description: typeof value.description === "string" ? value.description.trim() : undefined, config }) }, { status: 201 });

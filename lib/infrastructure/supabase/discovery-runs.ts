@@ -1,7 +1,7 @@
 import { createSupabaseServiceClient } from "@/lib/supabase/service";
 import type { DiscoveryRun, DiscoverySource } from "@/lib/sources/types";
 
-const SOURCE_COLUMNS = "id,business_id,source_key,name,kind,description,enabled,status,config,last_run_at,created_at,updated_at";
+const SOURCE_COLUMNS = "id,business_id,source_key,name,kind,description,enabled,status,config,min_interval_seconds,daily_run_limit,consecutive_failures,last_error,last_success_at,last_run_at,created_at,updated_at";
 const RUN_COLUMNS = "id,business_id,source_id,status,requested_at,started_at,completed_at,discovered_count,created_count,error";
 
 type SourceRow = Record<string, unknown>;
@@ -18,6 +18,11 @@ function toSource(row: SourceRow): DiscoverySource {
     enabled: Boolean(row.enabled),
     status: row.status as DiscoverySource["status"],
     config: (row.config ?? {}) as Record<string, unknown>,
+    minIntervalSeconds: Number(row.min_interval_seconds ?? 3600),
+    dailyRunLimit: Number(row.daily_run_limit ?? 24),
+    consecutiveFailures: Number(row.consecutive_failures ?? 0),
+    lastError: row.last_error ? String(row.last_error) : undefined,
+    lastSuccessAt: row.last_success_at ? String(row.last_success_at) : undefined,
     lastRunAt: row.last_run_at ? String(row.last_run_at) : undefined,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -59,34 +64,19 @@ export async function getProductionDiscoveryContext(sourceId: string, businessId
     .limit(10);
   if (runError) throw runError;
 
-  return {
-    source: toSource(source as SourceRow),
-    runs: (runs as RunRow[]).map(toRun),
-  };
+  return { source: toSource(source as SourceRow), runs: (runs as RunRow[]).map(toRun) };
 }
 
 export async function getProductionDiscoveryRun(runId: string, businessId: string) {
   const supabase = createSupabaseServiceClient();
-  const { data, error } = await supabase
-    .from("discovery_runs")
-    .select(RUN_COLUMNS)
-    .eq("id", runId)
-    .eq("business_id", businessId)
-    .maybeSingle();
+  const { data, error } = await supabase.from("discovery_runs").select(RUN_COLUMNS).eq("id", runId).eq("business_id", businessId).maybeSingle();
   if (error) throw error;
   return data ? toRun(data as RunRow) : null;
 }
 
 export async function startProductionDiscoveryRun(runId: string, businessId: string) {
   const supabase = createSupabaseServiceClient();
-  const { data, error } = await supabase
-    .from("discovery_runs")
-    .update({ status: "RUNNING", started_at: new Date().toISOString(), error: null })
-    .eq("id", runId)
-    .eq("business_id", businessId)
-    .eq("status", "REQUESTED")
-    .select(RUN_COLUMNS)
-    .maybeSingle();
+  const { data, error } = await supabase.from("discovery_runs").update({ status: "RUNNING", started_at: new Date().toISOString(), error: null }).eq("id", runId).eq("business_id", businessId).eq("status", "REQUESTED").select(RUN_COLUMNS).maybeSingle();
   if (error) throw error;
   return data ? toRun(data as RunRow) : null;
 }
@@ -97,19 +87,16 @@ export async function finishProductionDiscoveryRun(
   result: { status: "SUCCEEDED" | "FAILED" | "DEFERRED"; discoveredCount: number; createdCount: number; error?: string },
 ) {
   const supabase = createSupabaseServiceClient();
-  const { data, error } = await supabase
-    .from("discovery_runs")
-    .update({
-      status: result.status,
-      completed_at: new Date().toISOString(),
-      discovered_count: result.discoveredCount,
-      created_count: result.createdCount,
-      error: result.error ?? null,
-    })
-    .eq("id", runId)
-    .eq("business_id", businessId)
-    .select(RUN_COLUMNS)
-    .single();
+  const { data, error } = await supabase.from("discovery_runs").update({ status: result.status, completed_at: new Date().toISOString(), discovered_count: result.discoveredCount, created_count: result.createdCount, error: result.error ?? null }).eq("id", runId).eq("business_id", businessId).select(RUN_COLUMNS).single();
   if (error) throw error;
+
+  if (result.status === "SUCCEEDED") {
+    await supabase.from("discovery_sources").update({ consecutive_failures: 0, last_error: null, last_success_at: new Date().toISOString(), status: "READY" }).eq("id", String(data.source_id)).eq("business_id", businessId);
+  } else if (result.status === "FAILED") {
+    const { data: source } = await supabase.from("discovery_sources").select("consecutive_failures").eq("id", String(data.source_id)).eq("business_id", businessId).maybeSingle();
+    const failures = Number(source?.consecutive_failures ?? 0) + 1;
+    await supabase.from("discovery_sources").update({ consecutive_failures: failures, last_error: result.error ?? "Discovery run failed.", status: failures >= 5 ? "ERROR" : "READY" }).eq("id", String(data.source_id)).eq("business_id", businessId);
+  }
+
   return toRun(data as RunRow);
 }

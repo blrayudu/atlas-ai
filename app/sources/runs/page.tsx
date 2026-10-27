@@ -40,7 +40,9 @@ export default function DiscoveryRunsPage() {
     }
   }, []);
 
-  useEffect(() => { void refresh(); }, [refresh]);
+  useEffect(() => {
+    void Promise.resolve().then(() => refresh());
+  }, [refresh]);
 
   const sourceMap = useMemo(() => new Map(sources.map((source) => [source.id, source])), [sources]);
   const visibleRuns = useMemo(

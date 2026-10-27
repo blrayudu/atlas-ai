@@ -5,6 +5,19 @@ import { SOURCE_KINDS, SOURCE_STATUSES, type SourceKind, type SourceStatus } fro
 
 export const runtime = "nodejs";
 
+function sanitizeConfig(kind: SourceKind, input: unknown) {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
+  if (kind !== "API") return {};
+  const value = input as Record<string, unknown>;
+  const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
+  if (provider !== "YELP_FUSION") return {};
+  return {
+    provider,
+    location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "",
+    term: typeof value.term === "string" ? value.term.trim().slice(0, 100) : "",
+  };
+}
+
 export async function GET() {
   const business = await getCurrentBusiness();
   if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
@@ -19,11 +32,15 @@ export async function POST(request: NextRequest) {
   try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 }); }
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid source payload." }, { status: 400 });
   const value = body as Record<string, unknown>;
-  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(value.kind as SourceKind)) {
-    return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 });
-  }
-  try { return NextResponse.json({ source: await createProductionSource({ businessId: business.id, sourceKey: value.sourceKey.trim(), name: value.name.trim(), kind: value.kind as SourceKind, description: typeof value.description === "string" ? value.description.trim() : undefined }) }, { status: 201 }); }
-  catch { return NextResponse.json({ error: "Unable to create source." }, { status: 500 }); }
+  const kind = value.kind as SourceKind;
+  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 });
+
+  const config = sanitizeConfig(kind, value.config);
+  if (kind === "API" && config.provider === "YELP_FUSION" && (!config.location || !config.term)) return NextResponse.json({ error: "Yelp Fusion sources require a location and search term." }, { status: 400 });
+
+  try {
+    return NextResponse.json({ source: await createProductionSource({ businessId: business.id, sourceKey: value.sourceKey.trim(), name: value.name.trim(), kind, description: typeof value.description === "string" ? value.description.trim() : undefined, config }) }, { status: 201 });
+  } catch { return NextResponse.json({ error: "Unable to create source." }, { status: 500 }); }
 }
 
 export async function PATCH(request: NextRequest) {

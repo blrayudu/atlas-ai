@@ -1,4 +1,5 @@
 import type { DiscoverySource } from "@/lib/sources/types";
+import { discoverWithYelpFusion, isYelpFusionSource } from "@/lib/sources/yelp";
 
 export type DiscoveryAdapterOpportunity = {
   sourceReference: string;
@@ -46,9 +47,7 @@ const MOCK_FIXTURES: DiscoveryAdapterOpportunity[] = [
       { type: "SOURCE_CONFIDENCE", score: 1, reason: "Deterministic Atlas development source." },
       { type: "CONTACTABILITY", score: 0.9, reason: "Email is present in the fixture." },
     ],
-    evidence: [
-      { id: "mock-evidence-001", kind: "SOURCE_CONTENT", summary: "Deterministic development fixture: consultation request.", capturedAt: "" },
-    ],
+    evidence: [{ id: "mock-evidence-001", kind: "SOURCE_CONTENT", summary: "Deterministic development fixture: consultation request.", capturedAt: "" }],
   },
   {
     sourceReference: "mock-dental-002",
@@ -66,9 +65,7 @@ const MOCK_FIXTURES: DiscoveryAdapterOpportunity[] = [
       { type: "SOURCE_CONFIDENCE", score: 1, reason: "Deterministic Atlas development source." },
       { type: "CONTACTABILITY", score: 0.9, reason: "Email is present in the fixture." },
     ],
-    evidence: [
-      { id: "mock-evidence-002", kind: "SOURCE_CONTENT", summary: "Deterministic development fixture: cosmetic-service interest.", capturedAt: "" },
-    ],
+    evidence: [{ id: "mock-evidence-002", kind: "SOURCE_CONTENT", summary: "Deterministic development fixture: cosmetic-service interest.", capturedAt: "" }],
   },
 ];
 
@@ -78,15 +75,17 @@ export const mockDiscoveryAdapter: DiscoveryAdapter = {
     const configuredCount = Number(source.config.fixtureCount ?? MOCK_FIXTURES.length);
     const count = Number.isFinite(configuredCount) ? Math.min(Math.max(Math.floor(configuredCount), 1), MOCK_FIXTURES.length) : MOCK_FIXTURES.length;
     const capturedAt = new Date().toISOString();
-
-    return MOCK_FIXTURES.slice(0, count).map((fixture) => ({
-      ...fixture,
-      evidence: fixture.evidence.map((item) => ({ ...item, capturedAt })),
-    }));
+    return MOCK_FIXTURES.slice(0, count).map((fixture) => ({ ...fixture, evidence: fixture.evidence.map((item) => ({ ...item, capturedAt })) }));
   },
 };
 
-export function getDiscoveryAdapter(kind: DiscoverySource["kind"]): DiscoveryAdapter | null {
-  if (kind === "MOCK") return mockDiscoveryAdapter;
+export const yelpFusionDiscoveryAdapter: DiscoveryAdapter = {
+  kind: "API",
+  discover: discoverWithYelpFusion,
+};
+
+export function getDiscoveryAdapter(source: DiscoverySource): DiscoveryAdapter | null {
+  if (source.kind === "MOCK") return mockDiscoveryAdapter;
+  if (isYelpFusionSource(source)) return yelpFusionDiscoveryAdapter;
   return null;
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 
 type BillingSummary = {
   business: { id: string; name: string };
@@ -26,23 +26,12 @@ type BillingSummary = {
   };
 };
 
-type UsageRowProps = {
-  label: string;
-  value: number;
-  limit: number;
-};
+type UsageRowProps = { label: string; value: number; limit: number };
 
 export default function BillingPage() {
   const [summary, setSummary] = useState<BillingSummary | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState("");
-
-  const loadSummary = async () => {
-    const response = await fetch("/api/billing/summary", { cache: "no-store" });
-    const payload = (await response.json()) as BillingSummary & { error?: string };
-    if (!response.ok) throw new Error(payload.error || "Unable to load billing information.");
-    setSummary(payload);
-  };
 
   useEffect(() => {
     let cancelled = false;
@@ -55,10 +44,7 @@ export default function BillingPage() {
       .catch((loadError: unknown) => {
         if (!cancelled) setError(loadError instanceof Error ? loadError.message : "Unable to load billing information.");
       });
-
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const upgrade = async (plan: "pro" | "business") => {
@@ -93,11 +79,6 @@ export default function BillingPage() {
     }
   };
 
-  const renewalLabel = useMemo(() => {
-    if (!summary?.subscription.currentPeriodEnd) return "No paid renewal date yet";
-    return new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(summary.subscription.currentPeriodEnd));
-  }, [summary?.subscription.currentPeriodEnd]);
-
   if (!summary) {
     return (
       <main className="min-h-screen bg-[#07080a] px-5 py-10 text-zinc-100 sm:px-8">
@@ -110,6 +91,10 @@ export default function BillingPage() {
       </main>
     );
   }
+
+  const renewalLabel = summary.subscription.currentPeriodEnd
+    ? new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(summary.subscription.currentPeriodEnd))
+    : "No paid renewal date yet";
 
   return (
     <main className="min-h-screen bg-[#07080a] px-5 py-8 text-zinc-100 sm:px-8 sm:py-12">

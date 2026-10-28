@@ -45,7 +45,7 @@ export default function AppointmentsPage() {
   }
 
   useEffect(() => {
-    void refresh();
+    Promise.resolve().then(() => refresh());
   }, []);
 
   return (

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentBusiness } from "@/lib/auth/tenant";
-import { createSupabaseServerClient } from "@/lib/infrastructure/supabase/server";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { LEAD_STATUSES, type LeadStatus } from "@/lib/leads/types";
 
 export const runtime = "nodejs";

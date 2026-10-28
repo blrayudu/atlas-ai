@@ -1,0 +1,1 @@
+RE-90 adds the tenant-scoped appointment API and owner appointment operations view. It validates lead ownership, persists confirmed appointments, moves the lead to BOOKED, and supports appointment status updates. Autonomous follow-up and outbound campaigns remain out of scope.

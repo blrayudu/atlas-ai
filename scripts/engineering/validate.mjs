@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 const checks = [
   { name: "lint", command: "npm", args: ["run", "lint"] },
   { name: "build", command: "npm", args: ["run", "build"] },
+  { name: "launch-readiness", command: "npm", args: ["run", "validate:launch"] },
 ];
 
 const startedAt = new Date().toISOString();

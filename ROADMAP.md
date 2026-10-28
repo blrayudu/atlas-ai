@@ -104,6 +104,14 @@ No unrestricted web scraping is introduced in this milestone.
 - experimentation and optimization
 - disaster recovery/operational maturity
 
+### RE-100 — Launch Readiness
+- repository launch-readiness gate
+- production environment and deployment checklist
+- authenticated tenant and lifecycle verification checklist
+- billing/provider configuration verification checklist
+- health, audit, usage, and rollback verification
+- explicit human approval before production launch
+
 ## Product principle
 
 Atlas should optimize for **qualified opportunities, customers, and revenue**, not raw lead volume.

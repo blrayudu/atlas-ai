@@ -58,10 +58,11 @@ export default async function AccountPage() {
           </div>
         </section>
 
-        <section className="mt-5 grid gap-3 sm:grid-cols-3">
+        <section className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <SettingLink href="/workspace" title="Workspace" detail="Business identity and tenant profile" />
           <SettingLink href="/sources" title="Sources" detail="Connected discovery sources" />
           <SettingLink href="/settings" title="AI settings" detail="Receptionist and qualification configuration" />
+          <SettingLink href="/billing" title="Plan & usage" detail="Subscription and monthly entitlements" />
         </section>
       </div>
     </main>

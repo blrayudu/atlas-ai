@@ -5,7 +5,7 @@ import { login } from "./actions";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string }>;
+  searchParams: Promise<{ error?: string; message?: string; next?: string }>;
 }) {
   const params = await searchParams;
 
@@ -17,6 +17,12 @@ export default async function LoginPage({
           <p className="text-sm font-medium text-cyan-400">Atlas AI</p>
           <h1 className="mt-2 text-3xl font-semibold">Sign in</h1>
           <p className="mt-2 text-sm text-zinc-400">Access your business workspace and receptionist settings.</p>
+
+          {params.message && (
+            <p className="mt-5 rounded-xl border border-emerald-900/60 bg-emerald-950/30 px-3 py-2 text-sm text-emerald-300">
+              {params.message}
+            </p>
+          )}
 
           {params.error && (
             <p className="mt-5 rounded-xl border border-red-900/60 bg-red-950/30 px-3 py-2 text-sm text-red-300">

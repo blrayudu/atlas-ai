@@ -25,6 +25,6 @@ export async function signup(formData: FormData) {
     redirect(`/signup?error=${encodeURIComponent(error.message)}`);
   }
 
-  if (data.session) redirect("/dashboard");
-  redirect(`/login?message=${encodeURIComponent("Check your email to confirm your Atlas account, then sign in.")}`);
+  if (data.session) redirect("/onboarding");
+  redirect(`/login?next=${encodeURIComponent("/onboarding")}&message=${encodeURIComponent("Check your email to confirm your Atlas account, then sign in to continue onboarding.")}`);
 }

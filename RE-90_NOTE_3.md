@@ -1,0 +1,1 @@
+RE-90 validation scope: tenant-scoped appointment CRUD boundary, lead validation, BOOKED lead progression, and appointment operations UI. No autonomous outbound behavior.

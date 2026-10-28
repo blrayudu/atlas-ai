@@ -1,15 +1,9 @@
 import Link from "next/link";
 
-import { requireCurrentBusiness } from "@/lib/auth/tenant";
+import { getAuthenticatedUser, requireCurrentBusiness } from "@/lib/auth/tenant";
 
 export default async function AccountPage() {
-  const [business, user] = await Promise.all([
-    requireCurrentBusiness(),
-    (async () => {
-      const { getAuthenticatedUser } = await import("@/lib/auth/tenant");
-      return getAuthenticatedUser();
-    })(),
-  ]);
+  const [business, user] = await Promise.all([requireCurrentBusiness(), getAuthenticatedUser()]);
 
   const displayName =
     typeof user?.user_metadata?.full_name === "string" && user.user_metadata.full_name.trim()
@@ -23,9 +17,7 @@ export default async function AccountPage() {
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-cyan-400">Atlas AI · account</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Account & team</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
-              Manage the signed-in account and understand who owns this Atlas workspace.
-            </p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Manage the signed-in account and understand who owns this Atlas workspace.</p>
           </div>
           <Link href="/settings" className="text-sm text-zinc-500 hover:text-zinc-200">Settings →</Link>
         </header>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { getAuthenticatedUser, getCurrentBusiness } from "@/lib/auth/tenant";
+import { listProductionSources } from "@/lib/infrastructure/supabase/sources";
 
 export default async function OnboardingPage() {
   const user = await getAuthenticatedUser();
@@ -32,28 +33,36 @@ export default async function OnboardingPage() {
     );
   }
 
+  const sources = await listProductionSources(business.id);
+  const hasSource = sources.length > 0;
+  const hasEnabledSource = sources.some((source) => source.enabled && source.status === "READY");
+
   const steps = [
     {
       number: "01",
       title: "Configure your workspace",
       detail: `${business.business_name} is connected to your Atlas account. Confirm the business profile before connecting sources.`,
-      status: "Current",
+      status: "Complete",
       href: "/workspace",
-      action: "Set up workspace",
+      action: "Review workspace",
     },
     {
       number: "02",
       title: "Connect a revenue source",
-      detail: "Add an approved discovery source so Atlas can start building your production opportunity pipeline.",
-      status: "Next",
+      detail: hasEnabledSource
+        ? "A production discovery source is enabled and ready. You can add more sources or adjust its guardrails."
+        : hasSource
+          ? "A source has been configured. Enable a READY source when you are ready to allow production discovery runs."
+          : "Add an approved discovery source so Atlas can start building your production opportunity pipeline.",
+      status: hasEnabledSource ? "Complete" : "Current",
       href: "/sources",
-      action: "Set up sources",
+      action: hasEnabledSource ? "Manage sources" : "Connect source",
     },
     {
       number: "03",
       title: "Open your command center",
-      detail: "Once your workspace is configured, monitor opportunities, leads, appointments, customers, and revenue in one place.",
-      status: "Next",
+      detail: "Once your workspace and source setup are ready, monitor opportunities, leads, appointments, customers, and revenue in one place.",
+      status: hasEnabledSource ? "Next" : "Locked until source setup",
       href: "/dashboard",
       action: "Open command center",
     },
@@ -75,25 +84,24 @@ export default async function OnboardingPage() {
           <div className="rounded-3xl border border-cyan-400/20 bg-cyan-400/[0.04] p-7 sm:p-8">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-medium text-cyan-300">Step 1 of 3</p>
-                <h2 className="mt-2 text-2xl font-semibold">Configure your workspace</h2>
+                <p className="text-sm font-medium text-cyan-300">Step {hasEnabledSource ? "3" : "2"} of 3</p>
+                <h2 className="mt-2 text-2xl font-semibold">{hasEnabledSource ? "Source setup is ready" : "Connect your first source"}</h2>
               </div>
-              <span className="rounded-full border border-cyan-400/20 px-3 py-1 text-xs text-cyan-300">Current</span>
+              <span className="rounded-full border border-cyan-400/20 px-3 py-1 text-xs text-cyan-300">{hasEnabledSource ? "Ready" : "Current"}</span>
             </div>
             <div className="mt-7 space-y-3 text-sm">
               <div className="flex items-center justify-between rounded-2xl border border-white/[0.07] bg-black/10 px-4 py-3"><span className="text-zinc-500">Business</span><span className="font-medium text-zinc-200">{business.business_name}</span></div>
-              <div className="flex items-center justify-between rounded-2xl border border-white/[0.07] bg-black/10 px-4 py-3"><span className="text-zinc-500">Email</span><span className="max-w-[65%] truncate text-zinc-300">{business.email || user.email || "Not set"}</span></div>
-              <div className="flex items-center justify-between rounded-2xl border border-white/[0.07] bg-black/10 px-4 py-3"><span className="text-zinc-500">Timezone</span><span className="text-zinc-300">{business.timezone}</span></div>
+              <div className="flex items-center justify-between rounded-2xl border border-white/[0.07] bg-black/10 px-4 py-3"><span className="text-zinc-500">Sources configured</span><span className="text-zinc-300">{sources.length}</span></div>
+              <div className="flex items-center justify-between rounded-2xl border border-white/[0.07] bg-black/10 px-4 py-3"><span className="text-zinc-500">Production discovery</span><span className={hasEnabledSource ? "text-emerald-300" : "text-amber-300"}>{hasEnabledSource ? "Ready" : "Not enabled"}</span></div>
             </div>
-            <Link href="/workspace" className="mt-7 inline-flex rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200">Configure workspace →</Link>
+            <Link href={hasEnabledSource ? "/dashboard" : "/sources"} className="mt-7 inline-flex rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-zinc-950 hover:bg-zinc-200">{hasEnabledSource ? "Open command center →" : "Connect source →"}</Link>
           </div>
 
           <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-7 sm:p-8">
-            <p className="text-sm text-zinc-500">What happens next</p>
-            <h2 className="mt-2 text-2xl font-semibold">Get Atlas working for you</h2>
-            <p className="mt-3 text-sm leading-6 text-zinc-400">After your workspace profile is confirmed, connect an approved source. Atlas will then surface production opportunities that can move through qualification, conversations, appointments, customers, and revenue.</p>
-            <Link href="/workspace" className="mt-7 inline-flex w-full items-center justify-center rounded-xl bg-white px-5 py-3 text-sm font-semibold text-zinc-950 hover:bg-zinc-200">Continue setup →</Link>
-            <Link href="/dashboard" className="mt-3 inline-flex w-full items-center justify-center rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-zinc-300 hover:bg-white/[0.04]">Skip for now</Link>
+            <p className="text-sm text-zinc-500">Production boundary</p>
+            <h2 className="mt-2 text-2xl font-semibold">Approved sources only</h2>
+            <p className="mt-3 text-sm leading-6 text-zinc-400">Atlas connects through bounded source adapters. Provider credentials stay server-side, sources are tenant-scoped, and discovery remains disabled until you explicitly enable a source.</p>
+            <Link href="/sources" className="mt-7 inline-flex w-full items-center justify-center rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-zinc-300 hover:bg-white/[0.04]">Manage source connections →</Link>
           </div>
         </section>
 
@@ -110,7 +118,7 @@ export default async function OnboardingPage() {
 
         <footer className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-6 text-xs text-zinc-600 sm:flex-row sm:items-center sm:justify-between">
           <span>Atlas AI · first-time setup</span>
-          <div className="flex gap-4"><Link href="/workspace" className="hover:text-zinc-300">Workspace</Link><Link href="/dashboard" className="hover:text-zinc-300">Command center</Link></div>
+          <div className="flex gap-4"><Link href="/workspace" className="hover:text-zinc-300">Workspace</Link><Link href="/sources" className="hover:text-zinc-300">Sources</Link><Link href="/dashboard" className="hover:text-zinc-300">Command center</Link></div>
         </footer>
       </div>
     </main>

@@ -103,3 +103,12 @@ Run `npm run test:ted-procurement` for request, parser, filter, timeout, rate-li
 Atlas keeps source eligibility separate from a live integration. The source catalog distinguishes workspace-provided CSV records, the active UK Find a Tender adapter, the active anonymous EU TED Search API adapter, and external consumer-demand sources (not yet connected). The product goal is global B2B and consumer opportunity discovery, but current external discovery is UK and EU B2B public procurement only. Consumer records can currently enter only through workspace-provided data. Each future source requires an individual access, terms, reuse, jurisdiction, and contact-permission review before activation. A public endpoint is not a blanket permission to reuse personal data or contact people.
 
 Run `npm run test:source-catalog` to validate coverage labels and prevent unsupported global/consumer claims.
+
+
+## Buyer contact intelligence (RE-3 foundation)
+
+The Opportunity Inbox now shows contact routes already present in an opportunity record: source-provided email/phone details and the original source notice or record link. Each route displays its provenance and keeps contact permission UNKNOWN. When a public procurement notice does not include direct details, Atlas directs the owner to review the original notice and follow its published procurement-portal/contact instructions. It does not guess email addresses, scrape buyer websites, enrich from paid services, verify consent, or send messages. Opening an email or phone app is a user-initiated handoff only; Atlas does not send anything.
+
+This is a transparent first contact-intelligence layer, not an automated contact finder. UK Find a Tender and EU TED records currently provide buyer identity and notice links, not guaranteed direct email/phone details. No paid APIs, new dependencies, database migrations, or deployment are introduced.
+
+Run `npm run test:buyer-contact-intelligence` for provenance, safe-link, direct-channel, and unknown-permission checks.

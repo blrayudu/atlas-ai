@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, foundation/m0]
   pull_request:
-    branches: [main]
+    branches: [main, feature/buyer-contact-intelligence]
 
 jobs:
   build:
@@ -32,6 +32,10 @@ jobs:
         run: npm run test:source-catalog
       - name: Buyer contact intelligence tests
         run: npm run test:buyer-contact-intelligence
+      - name: Universal customer profile tests
+        run: npm run test:profiles
+      - name: Opportunity taxonomy tests
+        run: npm run test:opportunity-taxonomy
       - name: Lint
         run: npm run lint
       - name: Build

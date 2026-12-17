@@ -39,7 +39,7 @@ test("distinguishes first-party, user-provided and linked public evidence", () =
   assert.equal(assessEvidence({ evidenceKind: "INBOUND_EVENT" }).quality, "FIRST_PARTY_INBOUND");
   assert.equal(assessEvidence({ evidenceKind: "USER_PROVIDED" }).quality, "USER_PROVIDED_UNVERIFIED");
   assert.equal(assessEvidence({ evidenceKind: "PUBLIC_SOURCE", sourceUrl: "https://example.org/request" }).quality, "LINKED_PUBLIC_SOURCE_UNVERIFIED");
-  assert.equal(assessEvidence({ evidenceKind: "PUBLIC_SOURCE" }).quality, "PUBLIC_SOURCE_WITHOUT_LINK");
+  assert.equal(assessEvidence({ evidenceKind: "PUBLIC_SOURCE" }).quality, "PUBLIC_SOURCE_WITHOUT_LINK");\n  assert.equal(assessEvidence({ evidenceKind: "SYNTHETIC_DEMO" }).quality, "SYNTHETIC_DEMO");
 });
 
 test("scores deterministically with a fixed clock and explains every component", () => {

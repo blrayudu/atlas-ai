@@ -17,7 +17,9 @@
     "test:uk-procurement": "node --test tests/sources/uk-procurement.test.mjs",
     "test:ted-procurement": "node --test tests/sources/ted-procurement.test.mjs",
     "test:source-catalog": "node --test tests/sources/source-catalog.test.mjs",
-    "test:buyer-contact-intelligence": "node --test tests/opportunities/contact-intelligence.test.mjs"
+    "test:buyer-contact-intelligence": "node --test tests/opportunities/contact-intelligence.test.mjs",
+    "test:profiles": "node --test tests/profiles/customer-profile.test.mjs",
+    "test:opportunity-taxonomy": "node --test tests/sources/opportunity-taxonomy.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",

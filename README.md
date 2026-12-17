@@ -88,3 +88,10 @@ The adapter converts tender notices into business/procurement opportunities with
 The source is a UK-only B2B procurement pilot, not a global consumer-demand source. It does not scrape websites, infer consumer intent, send messages, or contact buyers. Public notice content must be reviewed at the source before any downstream reuse. Attribute Find a Tender / Cabinet Office and the Open Government Licence v3.0; personal data in notices requires separate handling. No paid APIs, keys, new dependencies, schema migrations, or deployment are introduced.
 
 Run `npm run test:uk-procurement` for parser, query, filtering, and pagination-safety tests.
+
+
+## Source coverage and rollout status
+
+Atlas keeps source eligibility separate from a live integration. The source catalog distinguishes workspace-provided CSV records, the active UK Find a Tender adapter, the officially documented anonymous EU TED Search API candidate (not yet integrated), and external consumer-demand sources (not yet connected). The product goal is global B2B and consumer opportunity discovery, but current external discovery is UK B2B procurement only. Consumer records can currently enter only through workspace-provided data. Each future source requires an individual access, terms, reuse, jurisdiction, and contact-permission review before activation. A public endpoint is not a blanket permission to reuse personal data or contact people.
+
+Run `npm run test:source-catalog` to validate coverage labels and prevent unsupported global/consumer claims.

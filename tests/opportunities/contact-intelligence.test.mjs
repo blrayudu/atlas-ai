@@ -67,7 +67,7 @@ test("shows a buyer website only when its URL is published as buyer-website evid
   });
   assert.equal(result.hasDirectContact, false);
   assert.equal(result.channels[1].type, "BUYER_WEBSITE");
-  assert.equal(result.channels[1].href, "https://buyer.example.eu");
+  assert.equal(result.channels[1].href, "https://buyer.example.eu/");
   assert.match(result.nextStep, /Verify the website identity/);
 });
 

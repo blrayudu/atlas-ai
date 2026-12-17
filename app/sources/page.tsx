@@ -27,7 +27,6 @@ export default function SourcesPage() {
       const runData = await runResponse.json();
       setSources(sourceData.sources ?? []);
       setRuns(runData.runs ?? []);
-      setMessage(null);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to load source connections.");
     } finally {
@@ -60,6 +59,7 @@ export default function SourcesPage() {
         if (!response.ok) throw new Error(data.error ?? "Unable to add the demo source.");
         source = data.source;
       }
+      if (!source || typeof source.id !== "string") throw new Error("The demo source response was incomplete.");
 
       const enableResponse = await fetch("/api/sources", {
         method: "PATCH",

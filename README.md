@@ -7,7 +7,7 @@ AI-powered lead conversion and customer automation platform.
 **Phase:** Discovery-first working prototype.
 **Current objective:** make the end-to-end discovery → opportunity review workflow work before adding production features.
 **Deployment:** Vercel deployments are paused; changes are built and validated through GitHub pull requests.
-**Prototype policy:** the deterministic demo discovery flow must work without paid AI/API dependencies.
+**Prototype policy:** all active discovery paths must work without paid AI/API keys or paid API calls. External API sources are disabled in the zero-cost prototype.
 **Demo data:** fixtures are synthetic test records, not real people, enquiries, or verified buying intent.
 
 ## Product vision
@@ -45,10 +45,14 @@ GitHub is the canonical source of truth. Product requirements, architecture, dat
 
 ## Current prototype milestone
 
-1. Add and enable the deterministic demo source from Source Controls.
-2. Run discovery from the interface and execute only that business's discovery job.
+1. Import a user-owned CSV (up to 250 rows / 1 MB) or add the synthetic demo source.
+2. Normalize and score rows with deterministic, explainable rules; no LLM or paid API is called.
 3. Persist deduplicated opportunities in the current workspace.
-4. Review the source, evidence, signals, and score in the Opportunity Inbox.
-5. Keep paid external discovery integrations and autonomous outreach out of the zero-cost demo path.
+4. Review source, evidence, signals, score, and unknown contact permission in the Opportunity Inbox.
+5. Keep external API discovery, scraping, and autonomous outreach disabled in the zero-cost prototype.
 
 No production database migration or Vercel deployment is required for this prototype milestone.
+
+## Zero-cost CSV import
+
+CSV imports accept `name` and at least one of `email` or `phone`. Optional columns are `location`, `serviceIntent`, and `summary` (headers are case-insensitive; spaces, underscores, and hyphens are ignored). Imports are limited to 250 valid rows and 1 MB. CSV content is stored in the source configuration for this prototype, scoped to the authenticated business. Scores are deterministic heuristics, not verified buying intent. Contact permission remains unknown unless separately verified. No outbound messages are sent.

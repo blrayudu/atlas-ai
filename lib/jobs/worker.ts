@@ -4,7 +4,7 @@ import { listProductionRevenueEvents } from "@/lib/infrastructure/supabase/reven
 import { findProductionDuplicateOpportunity, saveProductionOpportunity } from "@/lib/infrastructure/supabase/opportunities";
 import { finishProductionDiscoveryRun, getProductionDiscoveryContext, getProductionDiscoveryRun, startProductionDiscoveryRun } from "@/lib/infrastructure/supabase/discovery-runs";
 import { buildRevenueIntelligence } from "@/lib/intelligence";
-import { getDiscoveryAdapter } from "@/lib/sources/adapters";
+import { getDiscoveryAdapter } from "@/lib/sources/adapters";\nimport { normalizeDiscoveredOpportunity } from "@/lib/sources/normalize-opportunity.mjs";
 
 export type JobHandlerResult = Record<string, unknown>;
 type JobHandler = (job: ProductionJob) => Promise<JobHandlerResult>;

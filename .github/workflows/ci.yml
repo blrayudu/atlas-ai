@@ -24,6 +24,8 @@ jobs:
         run: npm run test:intelligence
       - name: Discovery normalization tests
         run: npm run test:discovery-normalization
+      - name: UK procurement source tests
+        run: npm run test:uk-procurement
       - name: Lint
         run: npm run lint
       - name: Build

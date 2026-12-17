@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCurrentBusiness } from "@/lib/auth/tenant";
 import { enqueueProductionJob } from "@/lib/infrastructure/supabase/job-queue";
+import { runProductionDiscoveryJob } from "@/lib/jobs/worker";
 import { listProductionSources, listProductionDiscoveryRuns, requestProductionDiscoveryRun } from "@/lib/infrastructure/supabase/sources";
 
 export const runtime = "nodejs";
@@ -45,7 +46,11 @@ export async function POST(request: NextRequest) {
       maxAttempts: 3,
     });
 
-    return NextResponse.json({ run, jobId: job.id }, { status: 201 });
+    const result = await runProductionDiscoveryJob(job.id, business.id);
+    const completedRuns = await listProductionDiscoveryRuns(business.id);
+    const completedRun = completedRuns.find((item) => item.id === run.id) ?? run;
+
+    return NextResponse.json({ run: completedRun, jobId: job.id, result }, { status: 201 });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to request discovery run.";
     return NextResponse.json({ error: message }, { status: 409 });

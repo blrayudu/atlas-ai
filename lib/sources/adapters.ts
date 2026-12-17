@@ -1,5 +1,6 @@
 import type { DiscoverySource } from "@/lib/sources/types";
 import { buildFindTenderQuery, isSafeFindTenderNextUrl, parseFindTenderReleases } from "@/lib/sources/uk-procurement.mjs";
+import { discoverTedNotices } from "@/lib/sources/ted-procurement.mjs";
 
 export type DiscoveryAdapterOpportunity = {
   sourceReference: string;
@@ -151,9 +152,22 @@ export const findTenderDiscoveryAdapter: DiscoveryAdapter = {
   },
 };
 
+export const tedDiscoveryAdapter: DiscoveryAdapter = {
+  kind: "PUBLIC_WEB",
+  async discover(source) {
+    const lookbackDays = Number(source.config.lookbackDays ?? 7);
+    const filters = {
+      keywords: Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [],
+      cpvPrefixes: Array.isArray(source.config.cpvPrefixes) ? source.config.cpvPrefixes as string[] : [],
+    };
+    return discoverTedNotices({ lookbackDays, filters });
+  },
+};
+
 export function getDiscoveryAdapter(source: DiscoverySource): DiscoveryAdapter | null {
   if (source.kind === "MOCK") return mockDiscoveryAdapter;
   if (source.kind === "CSV") return csvDiscoveryAdapter;
   if (source.kind === "PUBLIC_WEB" && source.config.provider === "UK_FIND_TENDER") return findTenderDiscoveryAdapter;
+  if (source.kind === "PUBLIC_WEB" && source.config.provider === "EU_TED") return tedDiscoveryAdapter;
   return null;
 }

@@ -116,6 +116,46 @@ export default function SourcesPage() {
     }
   }
 
+  async function addTedSource() {
+    setAdding(true);
+    setMessage(null);
+    try {
+      let source = sources.find((item) => item.sourceKey === "eu-ted-public-procurement");
+      if (!source) {
+        const response = await fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceKey: "eu-ted-public-procurement",
+            name: "EU TED · Public Procurement",
+            kind: "PUBLIC_WEB",
+            description: "Official EU TED published competition notices from its anonymous Search API. B2B procurement only; no contact permission is inferred.",
+            config: { provider: "EU_TED", lookbackDays: 7 },
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Unable to connect the EU TED source.");
+        source = data.source;
+      }
+      if (!source || typeof source.id !== "string") throw new Error("The EU TED source response was incomplete.");
+      if (!source.enabled) {
+        const response = await fetch("/api/sources", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: source.id, enabled: true, status: "READY" }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Source created but could not be enabled.");
+      }
+      setMessage("EU TED is connected. Request a run from its source card to fetch recent active competition notices. This is EU B2B procurement, not consumer demand.");
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to connect the EU TED source.");
+    } finally {
+      setAdding(false);
+    }
+  }
+
   async function addCsvSource(file: File | null) {
     if (!file) return;
     setAdding(true);
@@ -245,6 +285,18 @@ export default function SourcesPage() {
               <p className="mt-2 text-xs text-zinc-500">Source data: Find a Tender / Cabinet Office · Open Government Licence v3.0 · Review each original notice before reuse.</p>
             </div>
             <button type="button" disabled={adding || loading} onClick={() => void addFindTenderSource()} className="shrink-0 rounded-xl bg-cyan-200 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:opacity-40">{adding ? "Connecting…" : "Connect UK tender feed"}</button>
+          </div>
+        </section>
+
+        <section className="mt-4 rounded-3xl border border-cyan-400/15 bg-cyan-400/[0.025] p-6 sm:p-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-sm font-medium text-cyan-200">Second live public discovery source · B2B</p>
+              <h2 className="mt-2 text-xl font-semibold text-zinc-100">EU Tenders Electronic Daily (TED)</h2>
+              <p className="mt-2 text-sm leading-6 text-zinc-400">Connect the official TED Search API for active EU competition notices. Atlas checks a recent 7-day publication window, up to 3 pages of 100 notices per run. Anonymous access; no API key, paid API, or scraping.</p>
+              <p className="mt-2 text-xs text-zinc-500">Source data: Publications Office of the European Union · review notice-specific terms and third-party content before reuse.</p>
+            </div>
+            <button type="button" disabled={adding || loading} onClick={() => void addTedSource()} className="shrink-0 rounded-xl border border-cyan-200/30 px-4 py-3 text-sm font-semibold text-cyan-100 disabled:opacity-40">{adding ? "Connecting…" : "Connect EU TED"}</button>
           </div>
         </section>
 

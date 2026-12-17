@@ -20,11 +20,11 @@ test("does not claim global consumer discovery is live", () => {
   assert.match(consumer.description, /No external consumer-demand source is active/);
 });
 
-test("distinguishes the live UK source from the EU TED candidate", () => {
+test("distinguishes both live procurement sources from the unconnected consumer source", () => {
   const uk = SOURCE_CATALOG.find((source) => source.id === "uk-find-tender");
   const eu = SOURCE_CATALOG.find((source) => source.id === "eu-ted");
   assert.equal(uk.availability, "CONNECTED_SOURCE");
-  assert.equal(eu.availability, "ELIGIBLE_NOT_CONNECTED");
+  assert.equal(eu.availability, "CONNECTED_SOURCE");
   assert.match(eu.access, /no key/i);
 });
 

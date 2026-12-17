@@ -20,7 +20,7 @@ function sanitizeConfig(kind: SourceKind, input: unknown) {
   }
   if (kind === "PUBLIC_WEB") {
     const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
-    if (provider !== "UK_FIND_TENDER") return {};
+    if (provider !== "UK_FIND_TENDER" && provider !== "EU_TED") return {};
     const lookbackDays = typeof value.lookbackDays === "number" && Number.isInteger(value.lookbackDays) ? Math.min(30, Math.max(1, value.lookbackDays)) : 7;
     const cleanList = (input: unknown, max: number, length: number) => Array.isArray(input) ? input.slice(0, max).flatMap((item) => typeof item === "string" && item.trim() ? [item.trim().slice(0, length)] : []) : [];
     return { provider, lookbackDays, keywords: cleanList(value.keywords, 10, 60), cpvPrefixes: cleanList(value.cpvPrefixes, 10, 8) };
@@ -35,7 +35,7 @@ export async function GET() { const business = await getCurrentBusiness(); if (!
 export async function POST(request: NextRequest) {
   const business = await getCurrentBusiness(); if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 }); let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 }); }
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid source payload." }, { status: 400 }); const value = body as Record<string, unknown>; const kind = value.kind as SourceKind;
-  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 }); if (kind === "API") return NextResponse.json({ error: "External API sources are disabled in the zero-cost prototype. Use CSV import or an explicitly supported free public source." }, { status: 400 }); const config = sanitizeConfig(kind, value.config); if (kind === "PUBLIC_WEB" && config.provider !== "UK_FIND_TENDER") return NextResponse.json({ error: "Unsupported public source. Supported provider: UK_FIND_TENDER." }, { status: 400 });
+  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 }); if (kind === "API") return NextResponse.json({ error: "External API sources are disabled in the zero-cost prototype. Use CSV import or an explicitly supported free public source." }, { status: 400 }); const config = sanitizeConfig(kind, value.config); if (kind === "PUBLIC_WEB" && !["UK_FIND_TENDER", "EU_TED"].includes(String(config.provider))) return NextResponse.json({ error: "Unsupported public source. Supported providers: UK_FIND_TENDER, EU_TED." }, { status: 400 });
   try { return NextResponse.json({ source: await createProductionSource({ businessId: business.id, sourceKey: value.sourceKey.trim(), name: value.name.trim(), kind, description: typeof value.description === "string" ? value.description.trim() : undefined, config }) }, { status: 201 }); } catch { return NextResponse.json({ error: "Unable to create source." }, { status: 500 }); }
 }
 export async function PATCH(request: NextRequest) {

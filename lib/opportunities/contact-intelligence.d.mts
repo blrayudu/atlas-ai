@@ -2,7 +2,7 @@ import type { Opportunity } from "./types";
 
 export type BuyerContactChannel = {
   id: string;
-  type: "EMAIL" | "PHONE" | "SOURCE_RECORD";
+  type: "EMAIL" | "PHONE" | "SOURCE_RECORD" | "BUYER_WEBSITE";
   label: string;
   value: string;
   href: string;

@@ -9,10 +9,6 @@ export default function SourcesPage() {
   const [runs, setRuns] = useState<DiscoveryRun[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
-  const [location, setLocation] = useState("");
-  const [term, setTerm] = useState("");
-  const [provider, setProvider] = useState<"YELP_FUSION" | "GOOGLE_PLACES">("YELP_FUSION");
-  const [regionCode, setRegionCode] = useState("IN");
   const [adding, setAdding] = useState(false);
 
   const refresh = useCallback(async () => {
@@ -78,39 +74,44 @@ export default function SourcesPage() {
     }
   }
 
-  async function addApiSource() {
-    if (!location.trim() || !term.trim()) {
-      setMessage(`Enter a ${provider === "YELP_FUSION" ? "search" : "Google Places"} location and term first.`);
-      return;
-    }
+  async function addCsvSource(file: File | null) {
+    if (!file) return;
     setAdding(true);
     setMessage(null);
-    const slug = `${provider.toLowerCase()}-${term.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${location.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-")}`.slice(0, 70);
-    const config = provider === "GOOGLE_PLACES"
-      ? { provider, location: location.trim(), term: term.trim(), regionCode: regionCode.trim().toUpperCase() }
-      : { provider, location: location.trim(), term: term.trim() };
-    const response = await fetch("/api/sources", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sourceKey: slug,
-        name: `${provider === "GOOGLE_PLACES" ? "Google Places" : "Yelp"}: ${term.trim()} · ${location.trim()}`,
-        kind: "API",
-        description: provider === "GOOGLE_PLACES"
-          ? "Official Google Places Text Search. API credentials remain server-side."
-          : "Official Yelp Fusion business search. API credentials remain server-side.",
-        config,
-      }),
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) setMessage(data.error ?? "Unable to add source.");
-    else {
-      setMessage(`${provider === "GOOGLE_PLACES" ? "Google Places" : "Yelp Fusion"} connection added disabled by default. Review the guardrails, then enable it.`);
-      setLocation("");
-      setTerm("");
+    try {
+      if (!file.name.toLowerCase().endsWith(".csv")) throw new Error("Choose a .csv file.");
+      if (file.size > 1024 * 1024) throw new Error("CSV files must be 1 MB or smaller.");
+      const records = parseCsvRecords(await file.text());
+      if (!records.length) throw new Error("The CSV has no usable rows.");
+      if (records.length > 250) throw new Error("Import up to 250 rows at a time.");
+      const sourceKey = `csv-${file.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}-${Date.now()}`;
+      const response = await fetch("/api/sources", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          sourceKey,
+          name: `CSV import: ${file.name}`,
+          kind: "CSV",
+          description: `User-provided CSV import with ${records.length} rows. Imported records are not independently verified buying-intent signals.`,
+          config: { records },
+        }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error ?? "Unable to import CSV.");
+      const enableResponse = await fetch("/api/sources", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: data.source.id, enabled: true, status: "READY" }),
+      });
+      const enabled = await enableResponse.json().catch(() => ({}));
+      if (!enableResponse.ok) throw new Error(enabled.error ?? "CSV imported but could not be enabled.");
+      setMessage(`Imported ${records.length} user-provided rows. Run discovery to normalize and score them; no paid API was used.`);
       await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to import CSV.");
+    } finally {
+      setAdding(false);
     }
-    setAdding(false);
   }
 
   async function patchSource(sourceId: string, patch: Record<string, unknown>) {
@@ -173,30 +174,23 @@ export default function SourcesPage() {
 
         <section className="mt-8 grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-3xl border border-cyan-400/15 bg-cyan-400/[0.035] p-6 sm:p-7">
-            <p className="text-sm font-medium text-cyan-200">Add an approved API connection</p>
-            <p className="mt-2 text-sm leading-6 text-zinc-400">Atlas uses official provider APIs from the server. Provider credentials are never entered into this browser form or exposed to the client.</p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setProvider("YELP_FUSION")} className={`rounded-lg px-3 py-2 text-sm ${provider === "YELP_FUSION" ? "bg-white text-zinc-950" : "border border-white/10 text-zinc-400"}`}>Yelp Fusion</button>
-              <button type="button" onClick={() => setProvider("GOOGLE_PLACES")} className={`rounded-lg px-3 py-2 text-sm ${provider === "GOOGLE_PLACES" ? "bg-white text-zinc-950" : "border border-white/10 text-zinc-400"}`}>Google Places</button>
-            </div>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <input value={location} onChange={(event) => setLocation(event.target.value)} placeholder="Location · e.g. Hyderabad" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none placeholder:text-zinc-600" />
-              <input value={term} onChange={(event) => setTerm(event.target.value)} placeholder="Search term · e.g. dentist" className="rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm outline-none placeholder:text-zinc-600" />
-            </div>
-            {provider === "GOOGLE_PLACES" && <input value={regionCode} onChange={(event) => setRegionCode(event.target.value)} maxLength={2} placeholder="Region code · IN" className="mt-3 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm uppercase outline-none placeholder:text-zinc-600" />}
-            <p className="mt-3 text-xs text-zinc-600">Default guardrails: one run per hour, 24 runs per day, minimum opportunity score 40. Connections are created disabled.</p>
-            <button disabled={adding} onClick={() => void addApiSource()} className="mt-4 rounded-xl bg-white px-4 py-3 text-sm font-semibold text-zinc-950 disabled:opacity-40">{adding ? "Adding…" : `Add ${provider === "GOOGLE_PLACES" ? "Google Places" : "Yelp Fusion"} connection`}</button>
+            <p className="text-sm font-medium text-cyan-200">Import your own enquiry data</p>
+            <p className="mt-2 text-sm leading-6 text-zinc-400">Upload a CSV exported from your website forms, CRM, or enquiry register. Atlas processes it with local deterministic rules—no API key, AI subscription, or external provider call.</p>
+            <label className="mt-5 block text-sm text-zinc-300">Choose CSV file
+              <input type="file" accept=".csv,text/csv" disabled={adding} onChange={(event) => { const file = event.target.files?.[0] ?? null; void addCsvSource(file); event.currentTarget.value = ""; }} className="mt-2 block w-full rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-sm text-zinc-400 file:mr-3 file:rounded-lg file:border-0 file:bg-white file:px-3 file:py-2 file:text-xs file:font-semibold file:text-zinc-950" />
+            </label>
+            <p className="mt-3 text-xs leading-5 text-zinc-500">Up to 250 rows and 1 MB per file. Required columns: name and at least one of email or phone. Optional: location, serviceIntent, summary. Use headers exactly as shown (case-insensitive).</p>
+            <p className="mt-4 text-xs text-cyan-200">{adding ? "Importing and validating…" : "Zero paid APIs · No credentials · No outbound messages"}</p>
           </div>
-
           <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-7">
-            <p className="text-sm font-medium text-zinc-200">Before you enable discovery</p>
+            <p className="text-sm font-medium text-zinc-200">Our zero-cost operating rule</p>
             <div className="mt-4 space-y-3 text-sm text-zinc-400">
-              <Guardrail text="Use only sources you are authorized to use." />
-              <Guardrail text="Review location and search terms before enabling." />
-              <Guardrail text="Keep identity and evidence checks enabled unless your policy permits otherwise." />
-              <Guardrail text="Atlas will not bypass authentication, CAPTCHAs, access controls, or platform restrictions." />
+              <Guardrail text="No paid API keys or paid API calls are required." />
+              <Guardrail text="Imported data stays scoped to the authenticated workspace." />
+              <Guardrail text="Scores are rule-based and explainable, not AI-generated." />
+              <Guardrail text="Contact details do not imply consent; contactability remains unknown until verified." />
             </div>
-            <div className="mt-6 rounded-2xl border border-white/10 bg-black/10 px-4 py-3 text-xs leading-5 text-zinc-600">Source credentials are infrastructure configuration. This setup surface only stores bounded source configuration such as provider, location, term, and region.</div>
+            <div className="mt-6 rounded-2xl border border-white/10 bg-black/10 px-4 py-3 text-xs leading-5 text-zinc-600">Atlas will not scrape websites or send messages during this prototype milestone. Imported rows are user-provided records, not independently verified demand.</div>
           </div>
         </section>
 
@@ -226,4 +220,38 @@ function Guardrail({ text }: { text: string }) {
 
 function SourceCard({ source, patchSource, requestRun }: { source: DiscoverySource; patchSource: (sourceId: string, patch: Record<string, unknown>) => Promise<void>; requestRun: (sourceId: string) => Promise<void> }) {
   return <article className="rounded-3xl border border-white/10 bg-white/[0.025] p-6"><div className="flex items-start justify-between gap-4"><div><p className="text-lg font-semibold">{source.name}</p><p className="mt-1 text-sm text-zinc-500">{source.kind} · {source.status}</p></div><span className={`rounded-full px-3 py-1 text-xs ${source.status === "ERROR" ? "bg-red-400/10 text-red-300" : source.enabled ? "bg-emerald-400/10 text-emerald-300" : "bg-white/5 text-zinc-500"}`}>{source.status === "ERROR" ? "Needs review" : source.enabled ? "Enabled" : "Disabled"}</span></div><p className="mt-5 text-sm leading-6 text-zinc-400">{source.description}</p><div className="mt-5 grid gap-2 text-xs text-zinc-500 sm:grid-cols-3"><span>Cooldown: {Math.round(source.minIntervalSeconds / 60)}m</span><span>Daily limit: {source.dailyRunLimit}</span><span>Min score: {source.minOpportunityScore}</span></div><div className="mt-2 grid gap-2 text-xs text-zinc-500 sm:grid-cols-3"><span>Identity: {source.requireIdentity ? "Required" : "Optional"}</span><span>Evidence: {source.requireEvidence ? "Required" : "Optional"}</span><span>Failures: {source.consecutiveFailures}</span></div>{source.lastError && <p className="mt-3 rounded-lg bg-red-400/5 px-3 py-2 text-xs text-red-300">Last error: {source.lastError}</p>}<div className="mt-5 flex flex-wrap gap-3"><button onClick={() => void patchSource(source.id, { enabled: !source.enabled })} className="rounded-lg border border-white/10 px-3 py-2 text-sm">{source.enabled ? "Disable" : "Enable"}</button><button disabled={!source.enabled || source.status !== "READY"} onClick={() => void requestRun(source.id)} className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-zinc-950 disabled:cursor-not-allowed disabled:opacity-30">Request run</button>{source.status === "ERROR" && <button onClick={() => void patchSource(source.id, { status: "READY" })} className="rounded-lg border border-red-400/20 px-3 py-2 text-sm text-red-300">Reset health</button>}</div><div className="mt-5 grid gap-3 sm:grid-cols-3"><label className="text-xs text-zinc-500">Min score<input type="number" min={0} max={100} value={source.minOpportunityScore} onChange={(event) => void patchSource(source.id, { minOpportunityScore: Number(event.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 px-2 py-2 text-sm text-zinc-200" /></label><label className="flex items-end gap-2 text-xs text-zinc-500"><input type="checkbox" checked={source.requireIdentity} onChange={(event) => void patchSource(source.id, { requireIdentity: event.target.checked })} /> Require identity</label><label className="flex items-end gap-2 text-xs text-zinc-500"><input type="checkbox" checked={source.requireEvidence} onChange={(event) => void patchSource(source.id, { requireEvidence: event.target.checked })} /> Require evidence</label></div></article>;
+}
+
+
+function parseCsvRecords(text: string): Array<{ sourceReference: string; name: string; email?: string; phone?: string; location?: string; serviceIntent?: string; summary: string }> {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  for (let index = 0; index < text.length; index += 1) {
+    const char = text[index];
+    if (char === '"' && quoted && text[index + 1] === '"') { cell += '"'; index += 1; }
+    else if (char === '"') quoted = !quoted;
+    else if (char === "," && !quoted) { row.push(cell); cell = ""; }
+    else if ((char === "\n" || char === "\r") && !quoted) {
+      if (char === "\r" && text[index + 1] === "\n") index += 1;
+      row.push(cell); if (row.some((value) => value.trim())) rows.push(row);
+      row = []; cell = "";
+    } else cell += char;
+  }
+  if (cell || row.length) { row.push(cell); if (row.some((value) => value.trim())) rows.push(row); }
+  if (rows.length < 2) throw new Error("Include a header row and at least one data row.");
+  const headers = rows[0].map((value) => value.trim().toLowerCase().replace(/[ _-]+/g, ""));
+  const indexOf = (key: string) => headers.indexOf(key);
+  const get = (values: string[], key: string) => { const index = indexOf(key); return index < 0 ? "" : (values[index] ?? "").trim().slice(0, 500); };
+  if (indexOf("name") < 0 || (indexOf("email") < 0 && indexOf("phone") < 0)) throw new Error("CSV needs name and at least one email or phone column.");
+  return rows.slice(1).filter((values) => get(values, "name") && (get(values, "email") || get(values, "phone"))).map((values, index) => ({
+    sourceReference: `csv-row-${index + 2}`,
+    name: get(values, "name"),
+    ...(get(values, "email") ? { email: get(values, "email") } : {}),
+    ...(get(values, "phone") ? { phone: get(values, "phone") } : {}),
+    ...(get(values, "location") ? { location: get(values, "location") } : {}),
+    ...(get(values, "serviceintent") ? { serviceIntent: get(values, "serviceintent") } : {}),
+    summary: get(values, "summary") || "Imported from a user-provided CSV file; intent has not been independently verified.",
+  }));
 }

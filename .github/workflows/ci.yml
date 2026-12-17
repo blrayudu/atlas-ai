@@ -22,6 +22,8 @@ jobs:
         run: npm run test:csv
       - name: Opportunity intelligence tests
         run: npm run test:intelligence
+      - name: Discovery normalization tests
+        run: npm run test:discovery-normalization
       - name: Lint
         run: npm run lint
       - name: Build

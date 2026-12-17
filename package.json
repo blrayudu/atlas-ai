@@ -14,7 +14,8 @@
     "test:csv": "node --test tests/sources/csv-parser.test.mjs",
     "test:intelligence": "node --test tests/sources/opportunity-intelligence.test.mjs",
     "test:discovery-normalization": "node --test tests/sources/normalize-opportunity.test.mjs",
-    "test:uk-procurement": "node --test tests/sources/uk-procurement.test.mjs"
+    "test:uk-procurement": "node --test tests/sources/uk-procurement.test.mjs",
+    "test:source-catalog": "node --test tests/sources/source-catalog.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",

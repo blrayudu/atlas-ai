@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { DiscoveryRun, DiscoverySource } from "@/lib/sources/types";
 import { parseCsvRecords } from "@/lib/sources/csv-parser.mjs";
+import { SOURCE_CATALOG, getSourceAvailabilityLabel } from "@/lib/sources/source-catalog.mjs";
 
 export default function SourcesPage() {
   const [sources, setSources] = useState<DiscoverySource[]>([]);
@@ -245,6 +246,33 @@ export default function SourcesPage() {
             </div>
             <button type="button" disabled={adding || loading} onClick={() => void addFindTenderSource()} className="shrink-0 rounded-xl bg-cyan-200 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:opacity-40">{adding ? "Connecting…" : "Connect UK tender feed"}</button>
           </div>
+        </section>
+
+        <section className="mt-8 rounded-3xl border border-white/10 bg-white/[0.025] p-6 sm:p-7">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-medium text-cyan-200">Coverage status · global roadmap</p>
+              <h2 className="mt-2 text-xl font-semibold text-zinc-100">Where Atlas can discover opportunities</h2>
+              <p className="mt-2 max-w-3xl text-sm leading-6 text-zinc-400">The global target includes both businesses and consumers. This catalog separates active integrations from verified candidates and sources that are not connected yet.</p>
+            </div>
+            <span className="text-xs text-zinc-500">No source is enabled automatically</span>
+          </div>
+          <div className="mt-5 grid gap-3 md:grid-cols-2">
+            {SOURCE_CATALOG.map((source) => (
+              <article key={source.id} className="rounded-2xl border border-white/10 bg-black/10 p-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <h3 className="font-medium text-zinc-200">{source.name}</h3>
+                  <span className={`rounded-full px-2.5 py-1 text-[11px] ${source.availability === "CONNECTED_SOURCE" || source.availability === "AVAILABLE" ? "bg-emerald-400/10 text-emerald-300" : source.availability === "ELIGIBLE_NOT_CONNECTED" ? "bg-amber-400/10 text-amber-200" : "bg-white/5 text-zinc-500"}`}>{getSourceAvailabilityLabel(source.availability)}</span>
+                </div>
+                <p className="mt-2 text-sm leading-5 text-zinc-400">{source.description}</p>
+                <div className="mt-3 flex flex-wrap gap-2 text-[11px] text-zinc-500">
+                  <span>{source.category}</span><span>·</span><span>{source.regions.join(", ")}</span><span>·</span><span>{source.audiences.join(" + ")}</span>
+                </div>
+                <p className="mt-3 text-xs leading-5 text-zinc-500">{source.access}. {source.contactPolicy}</p>
+              </article>
+            ))}
+          </div>
+          <p className="mt-4 text-xs leading-5 text-zinc-600">Current external discovery: UK B2B public procurement only. EU TED is a verified no-key candidate, not yet connected. External consumer-demand discovery is not live; consumer records currently come only from workspace-provided data.</p>
         </section>
 
         <section className="mt-8">

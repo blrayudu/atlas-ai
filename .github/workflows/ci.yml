@@ -26,6 +26,8 @@ jobs:
         run: npm run test:discovery-normalization
       - name: UK procurement source tests
         run: npm run test:uk-procurement
+      - name: Source coverage catalog tests
+        run: npm run test:source-catalog
       - name: Lint
         run: npm run lint
       - name: Build

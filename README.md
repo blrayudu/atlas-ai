@@ -7,7 +7,7 @@ AI-powered lead conversion and customer automation platform.
 **Phase:** Discovery-first working prototype.
 **Current objective:** make the end-to-end discovery → opportunity review workflow work before adding production features.
 **Deployment:** Vercel deployments are paused; changes are built and validated through GitHub pull requests.
-**Prototype policy:** all active discovery paths must work without paid AI/API keys or paid API calls. External API sources are disabled in the zero-cost prototype.
+**Prototype policy:** all active discovery paths must work without paid AI/API keys or paid API calls. Paid third-party API integrations are disabled. A narrowly scoped official UK public-procurement open-data adapter is supported without credentials.
 **Demo data:** fixtures are synthetic test records, not real people, enquiries, or verified buying intent.
 
 ## Product vision
@@ -77,3 +77,14 @@ Run the focused checks with `npm run test:intelligence` and `npm run test:csv`.
 Every adapter result is now normalized through the deterministic opportunity-intelligence layer before quality gates, deduplication, and persistence. The pipeline adds consistent demand/intent explanations and derived buying-intent, recency, source-confidence, identity-confidence, and service-specificity signals. Import timestamps are not treated as publication timestamps. Synthetic demo fixtures retain their fixture score only for demonstration and are explicitly labeled synthetic; their evidence confidence remains low. Contactability is preserved from the source and is never inferred from the presence of contact details.
 
 Run `npm run test:discovery-normalization` for focused pipeline tests. This milestone does not add public-source scraping, external API calls, paid services, schema migrations, or outbound communication.
+
+
+## First live public discovery source: UK Find a Tender
+
+Atlas can explicitly connect to the UK government's Find a Tender OCDS release-package API as a free, read-only public procurement source. It retrieves a bounded recent update window (1–30 days), requests at most 100 notices per page and at most three pages per run, follows pagination only on the exact official API host/path, and does not follow redirects. Rate-limit responses are surfaced for manual retry; the adapter does not hammer the source.
+
+The adapter converts tender notices into business/procurement opportunities with buyer, tender title, publication date, deadline/value/classification when published, and a link to the original notice. Buyer identity is allowed without an email or phone because public tender notices do not necessarily publish a contact person. Contactability remains UNKNOWN. Publication time feeds recency scoring; capture time is stored separately. Keyword and CPV-prefix filters are optional.
+
+The source is a UK-only B2B procurement pilot, not a global consumer-demand source. It does not scrape websites, infer consumer intent, send messages, or contact buyers. Public notice content must be reviewed at the source before any downstream reuse. Attribute Find a Tender / Cabinet Office and the Open Government Licence v3.0; personal data in notices requires separate handling. No paid APIs, keys, new dependencies, schema migrations, or deployment are introduced.
+
+Run `npm run test:uk-procurement` for parser, query, filtering, and pagination-safety tests.

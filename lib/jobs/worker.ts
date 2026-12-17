@@ -5,6 +5,7 @@ import { findProductionDuplicateOpportunity, saveProductionOpportunity } from "@
 import { finishProductionDiscoveryRun, getProductionDiscoveryContext, getProductionDiscoveryRun, startProductionDiscoveryRun } from "@/lib/infrastructure/supabase/discovery-runs";
 import { buildRevenueIntelligence } from "@/lib/intelligence";
 import { getDiscoveryAdapter } from "@/lib/sources/adapters";
+import { normalizeDiscoveredOpportunity } from "@/lib/sources/normalize-opportunity.mjs";
 
 export type JobHandlerResult = Record<string, unknown>;
 type JobHandler = (job: ProductionJob) => Promise<JobHandlerResult>;
@@ -40,7 +41,8 @@ async function executeDiscoveryRun(job: ProductionJob): Promise<JobHandlerResult
     let createdCount = 0;
     let rejectedCount = 0;
     const discoveredAt = new Date().toISOString();
-    for (const item of discovered) {
+    for (const discoveredItem of discovered) {
+      const item = normalizeDiscoveredOpportunity(discoveredItem, context.source);
       if (!passesQualityGate(context.source, item)) { rejectedCount += 1; continue; }
       const duplicateKey = item.email?.trim().toLowerCase() || item.phone?.replace(/\D/g, "") || `${context.source.sourceKey}:${item.sourceReference}`;
       const duplicate = await findProductionDuplicateOpportunity(duplicateKey, job.business_id);

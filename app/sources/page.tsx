@@ -75,6 +75,46 @@ export default function SourcesPage() {
     }
   }
 
+  async function addFindTenderSource() {
+    setAdding(true);
+    setMessage(null);
+    try {
+      let source = sources.find((item) => item.sourceKey === "uk-find-tender-open-procurement");
+      if (!source) {
+        const response = await fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceKey: "uk-find-tender-open-procurement",
+            name: "UK Find a Tender · Public Procurement",
+            kind: "PUBLIC_WEB",
+            description: "Official UK public-sector procurement notices from the Find a Tender OCDS API. B2B procurement only; no contact permission is inferred.",
+            config: { provider: "UK_FIND_TENDER", lookbackDays: 7 },
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Unable to connect the UK tender source.");
+        source = data.source;
+      }
+      if (!source || typeof source.id !== "string") throw new Error("The UK tender source response was incomplete.");
+      if (!source.enabled) {
+        const response = await fetch("/api/sources", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: source.id, enabled: true, status: "READY" }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Source created but could not be enabled.");
+      }
+      setMessage("UK Find a Tender is connected. Request a run from its source card to fetch recent public tenders. This is a UK B2B source, not consumer demand.");
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to connect the UK tender source.");
+    } finally {
+      setAdding(false);
+    }
+  }
+
   async function addCsvSource(file: File | null) {
     if (!file) return;
     setAdding(true);
@@ -192,6 +232,18 @@ export default function SourcesPage() {
               <Guardrail text="Contact details do not imply consent; contactability remains unknown until verified." />
             </div>
             <div className="mt-6 rounded-2xl border border-white/10 bg-black/10 px-4 py-3 text-xs leading-5 text-zinc-600">Atlas will not scrape websites or send messages during this prototype milestone. Imported rows are user-provided records, not independently verified demand.</div>
+          </div>
+        </section>
+
+        <section className="mt-8 rounded-3xl border border-cyan-400/15 bg-cyan-400/[0.035] p-6 sm:p-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-sm font-medium text-cyan-200">First live public discovery source · B2B</p>
+              <h2 className="mt-2 text-xl font-semibold text-zinc-100">UK government procurement notices</h2>
+              <p className="mt-2 text-sm leading-6 text-zinc-400">Connect the official Find a Tender open-data API. Atlas checks a recent 7-day window, up to 3 pages per run. No key, paid API, or scraping. The source is UK-only; contact permission stays unknown.</p>
+              <p className="mt-2 text-xs text-zinc-500">Source data: Find a Tender / Cabinet Office · Open Government Licence v3.0 · Review each original notice before reuse.</p>
+            </div>
+            <button type="button" disabled={adding || loading} onClick={() => void addFindTenderSource()} className="shrink-0 rounded-xl bg-cyan-200 px-4 py-3 text-sm font-semibold text-zinc-950 disabled:opacity-40">{adding ? "Connecting…" : "Connect UK tender feed"}</button>
           </div>
         </section>
 

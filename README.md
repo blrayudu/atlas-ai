@@ -88,3 +88,14 @@ The adapter converts tender notices into business/procurement opportunities with
 The source is a UK-only B2B procurement pilot, not a global consumer-demand source. It does not scrape websites, infer consumer intent, send messages, or contact buyers. Public notice content must be reviewed at the source before any downstream reuse. Attribute Find a Tender / Cabinet Office and the Open Government Licence v3.0; personal data in notices requires separate handling. No paid APIs, keys, new dependencies, schema migrations, or deployment are introduced.
 
 Run `npm run test:uk-procurement` for parser, query, filtering, and pagination-safety tests.
+
+
+## First live public discovery source: UK Find a Tender
+
+Atlas can explicitly connect to the UK government's Find a Tender OCDS release-package API as a free, read-only public procurement source. It retrieves a bounded recent update window (1–30 days), requests at most 100 notices per page and at most three pages per run, follows pagination only on the exact official API host/path, and does not follow redirects. Rate-limit responses are surfaced for manual retry; the adapter does not hammer the source.
+
+The adapter converts tender notices into business/procurement opportunities with buyer, tender title, publication date, deadline/value/classification when published, and a link to the original notice. Buyer identity is allowed without an email or phone because public tender notices do not necessarily publish a contact person. Contactability remains UNKNOWN. Publication time feeds recency scoring; capture time is stored separately. Keyword and CPV-prefix filters are optional.
+
+The source is a UK-only B2B procurement pilot, not a global consumer-demand source. It does not scrape websites, infer consumer intent, send messages, or contact buyers. Public notice content must be reviewed at the source before any downstream reuse. Attribute Find a Tender / Cabinet Office and the Open Government Licence v3.0; personal data in notices requires separate handling. No paid APIs, keys, new dependencies, schema migrations, or deployment are introduced.
+
+Run `npm run test:uk-procurement` for parser, query, filtering, and pagination-safety tests.

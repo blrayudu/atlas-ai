@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import type { DiscoveryRun, DiscoverySource } from "@/lib/sources/types";
+import { parseCsvRecords } from "@/lib/sources/csv-parser.mjs";
 
 export default function SourcesPage() {
   const [sources, setSources] = useState<DiscoverySource[]>([]);
@@ -223,35 +224,3 @@ function SourceCard({ source, patchSource, requestRun }: { source: DiscoverySour
 }
 
 
-function parseCsvRecords(text: string): Array<{ sourceReference: string; name: string; email?: string; phone?: string; location?: string; serviceIntent?: string; summary: string }> {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = "";
-  let quoted = false;
-  for (let index = 0; index < text.length; index += 1) {
-    const char = text[index];
-    if (char === '"' && quoted && text[index + 1] === '"') { cell += '"'; index += 1; }
-    else if (char === '"') quoted = !quoted;
-    else if (char === "," && !quoted) { row.push(cell); cell = ""; }
-    else if ((char === "\n" || char === "\r") && !quoted) {
-      if (char === "\r" && text[index + 1] === "\n") index += 1;
-      row.push(cell); if (row.some((value) => value.trim())) rows.push(row);
-      row = []; cell = "";
-    } else cell += char;
-  }
-  if (cell || row.length) { row.push(cell); if (row.some((value) => value.trim())) rows.push(row); }
-  if (rows.length < 2) throw new Error("Include a header row and at least one data row.");
-  const headers = rows[0].map((value) => value.trim().toLowerCase().replace(/[ _-]+/g, ""));
-  const indexOf = (key: string) => headers.indexOf(key);
-  const get = (values: string[], key: string) => { const index = indexOf(key); return index < 0 ? "" : (values[index] ?? "").trim().slice(0, 500); };
-  if (indexOf("name") < 0 || (indexOf("email") < 0 && indexOf("phone") < 0)) throw new Error("CSV needs name and at least one email or phone column.");
-  return rows.slice(1).filter((values) => get(values, "name") && (get(values, "email") || get(values, "phone"))).map((values, index) => ({
-    sourceReference: `csv-row-${index + 2}`,
-    name: get(values, "name"),
-    ...(get(values, "email") ? { email: get(values, "email") } : {}),
-    ...(get(values, "phone") ? { phone: get(values, "phone") } : {}),
-    ...(get(values, "location") ? { location: get(values, "location") } : {}),
-    ...(get(values, "serviceintent") ? { serviceIntent: get(values, "serviceintent") } : {}),
-    summary: get(values, "summary") || "Imported from a user-provided CSV file; intent has not been independently verified.",
-  }));
-}

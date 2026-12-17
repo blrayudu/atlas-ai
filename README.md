@@ -7,7 +7,7 @@ AI-powered lead conversion and customer automation platform.
 **Phase:** Discovery-first working prototype.
 **Current objective:** make the end-to-end discovery → opportunity review workflow work before adding production features.
 **Deployment:** Vercel deployments are paused; changes are built and validated through GitHub pull requests.
-**Prototype policy:** all active discovery paths must work without paid AI/API keys or paid API calls. Paid third-party API integrations are disabled. A narrowly scoped official UK public-procurement open-data adapter is supported without credentials.
+**Prototype policy:** all active discovery paths must work without paid AI/API keys or paid API calls. Paid third-party API integrations are disabled. Official UK and EU public-procurement discovery adapters are supported without credentials.
 **Demo data:** fixtures are synthetic test records, not real people, enquiries, or verified buying intent.
 
 ## Product vision
@@ -90,8 +90,16 @@ The source is a UK-only B2B procurement pilot, not a global consumer-demand sour
 Run `npm run test:uk-procurement` for parser, query, filtering, and pagination-safety tests.
 
 
+## EU TED public procurement discovery
+
+Atlas can explicitly connect to the Publications Office of the European Union's TED Search API v3 for published competition notices. The Search API supports anonymous read-only access and does not require an API key. The adapter searches a bounded 1–30 day publication window (default 7 days), requests 100 notices per page, and caps each run at three pages. It uses TED's expert query syntax, requests documented fields, accepts only the official HTTPS API endpoint, does not follow redirects, rejects timed-out/oversized/malformed responses, and surfaces rate limits for manual retry.
+
+The adapter maps the multilingual notice title and buyer, publication number/version/date, buyer country code, CPV classifications, submission deadline, and estimated value/currency when present. It links to the original TED notice where the API provides a safe TED URL, otherwise to an official TED search result. Buyer country codes are retained as source evidence; Atlas does not infer a country name. Contactability remains UNKNOWN. Only active competition notices are requested; this does not represent all EU business demand. Notice-specific third-party content and reuse conditions must be reviewed before downstream use. No paid APIs, keys, new dependencies, database migrations, scraping, outbound communication, or deployment are introduced.
+
+Run `npm run test:ted-procurement` for request, parser, filter, timeout, rate-limit, redirect, and pagination-safety tests.
+
 ## Source coverage and rollout status
 
-Atlas keeps source eligibility separate from a live integration. The source catalog distinguishes workspace-provided CSV records, the active UK Find a Tender adapter, the officially documented anonymous EU TED Search API candidate (not yet integrated), and external consumer-demand sources (not yet connected). The product goal is global B2B and consumer opportunity discovery, but current external discovery is UK B2B procurement only. Consumer records can currently enter only through workspace-provided data. Each future source requires an individual access, terms, reuse, jurisdiction, and contact-permission review before activation. A public endpoint is not a blanket permission to reuse personal data or contact people.
+Atlas keeps source eligibility separate from a live integration. The source catalog distinguishes workspace-provided CSV records, the active UK Find a Tender adapter, the active anonymous EU TED Search API adapter, and external consumer-demand sources (not yet connected). The product goal is global B2B and consumer opportunity discovery, but current external discovery is UK and EU B2B public procurement only. Consumer records can currently enter only through workspace-provided data. Each future source requires an individual access, terms, reuse, jurisdiction, and contact-permission review before activation. A public endpoint is not a blanket permission to reuse personal data or contact people.
 
 Run `npm run test:source-catalog` to validate coverage labels and prevent unsupported global/consumer claims.

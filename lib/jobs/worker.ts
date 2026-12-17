@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { claimProductionJobs, markProductionJobFailed, markProductionJobSucceeded, recoverStaleProductionJobs, type ProductionJob } from "@/lib/infrastructure/supabase/job-worker";
+import { claimProductionDiscoveryJob, claimProductionJobs, markProductionJobFailed, markProductionJobSucceeded, recoverStaleProductionJobs, type ProductionJob } from "@/lib/infrastructure/supabase/job-worker";
 import { listProductionRevenueEvents } from "@/lib/infrastructure/supabase/revenue";
 import { findProductionDuplicateOpportunity, saveProductionOpportunity } from "@/lib/infrastructure/supabase/opportunities";
 import { finishProductionDiscoveryRun, getProductionDiscoveryContext, getProductionDiscoveryRun, startProductionDiscoveryRun } from "@/lib/infrastructure/supabase/discovery-runs";
@@ -73,4 +73,24 @@ export async function runProductionJobWorker(limit = 10): Promise<WorkerRunSumma
     catch (error) { const message = error instanceof Error ? error.message : "Unknown job execution failure."; const retry = job.attempts < job.max_attempts; await markProductionJobFailed(job.id, message, retry); if (retry) retried += 1; else failed += 1; }
   }
   return { recovered, claimed: jobs.length, succeeded, retried, failed };
+}
+
+
+/**
+ * Execute exactly one authenticated business's discovery job.
+ * This keeps a user-triggered prototype run from claiming another tenant's jobs.
+ */
+export async function runProductionDiscoveryJob(jobId: string, businessId: string): Promise<JobHandlerResult> {
+  const job = await claimProductionDiscoveryJob(jobId, businessId);
+  if (!job) throw new Error("Discovery job is unavailable or is already being processed.");
+
+  try {
+    const result = await executeDiscoveryRun(job);
+    await markProductionJobSucceeded(job.id, result);
+    return result;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Discovery execution failed.";
+    await markProductionJobFailed(job.id, message, false);
+    throw error;
+  }
 }

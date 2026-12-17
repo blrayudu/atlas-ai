@@ -41,18 +41,41 @@ export default function SourcesPage() {
   }, [refresh]);
 
   async function addDemoSource() {
-    const response = await fetch("/api/sources", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        sourceKey: "deterministic-demo",
-        name: "Deterministic Demo Discovery",
-        kind: "MOCK",
-        description: "Safe development source for testing the discovery workflow without external providers.",
-      }),
-    });
-    if (!response.ok) setMessage("Unable to add the development source.");
-    else await refresh();
+    setAdding(true);
+    setMessage(null);
+    try {
+      let source = sources.find((item) => item.sourceKey === "deterministic-demo");
+      if (!source) {
+        const response = await fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sourceKey: "deterministic-demo",
+            name: "Deterministic Demo Discovery",
+            kind: "MOCK",
+            description: "Synthetic sample records for testing Atlas discovery. These are not real people, enquiries, or verified buying intent.",
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Unable to add the demo source.");
+        source = data.source;
+      }
+
+      const enableResponse = await fetch("/api/sources", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: source.id, enabled: true, status: "READY" }),
+      });
+      const enableData = await enableResponse.json().catch(() => ({}));
+      if (!enableResponse.ok) throw new Error(enableData.error ?? "Unable to enable the demo source.");
+
+      setMessage("Demo source is ready. Run discovery to create clearly labelled synthetic opportunities; no real people or contact details are used.");
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to add the demo source.");
+    } finally {
+      setAdding(false);
+    }
   }
 
   async function addApiSource() {
@@ -112,10 +135,14 @@ export default function SourcesPage() {
     });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      setMessage(data.error ?? "Unable to request discovery run.");
+      setMessage(data.error ?? "Unable to complete discovery run.");
+      await refresh();
       return;
     }
-    setMessage("Discovery run queued. Execution is handled by the controlled worker boundary.");
+    const run = data.run as DiscoveryRun | undefined;
+    setMessage(run?.status === "SUCCEEDED"
+      ? ["Discovery complete: ", run.discoveredCount, " candidates found, ", run.createdCount, " opportunities created, ", run.rejectedCount, " filtered or duplicates."].join("")
+      : ["Discovery finished with status ", run?.status ?? "unknown", ". ", run?.error ?? ""].join(""));
     await refresh();
   }
 
@@ -173,12 +200,12 @@ export default function SourcesPage() {
         </section>
 
         <section className="mt-8">
-          <div className="mb-4 flex items-center justify-between"><div><h2 className="text-xl font-semibold">Your connections</h2><p className="mt-1 text-sm text-zinc-500">Enable a connection explicitly before requesting discovery.</p></div></div>
-          {loading ? <div className="rounded-2xl border border-white/10 p-6 text-zinc-500">Loading connections…</div> : sources.length === 0 ? <div className="rounded-2xl border border-dashed border-white/10 p-8 text-zinc-500">No sources configured yet. Add an approved API connection above.</div> : <div className="grid gap-4 lg:grid-cols-2">{sources.map((source) => <SourceCard key={source.id} source={source} patchSource={patchSource} requestRun={requestRun} />)}</div>}
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">Your connections</h2><p className="mt-1 text-sm text-zinc-500">Enable a connection explicitly before requesting discovery.</p></div><button type="button" disabled={adding} onClick={() => void addDemoSource()} className="rounded-xl border border-cyan-400/20 px-4 py-2.5 text-sm font-medium text-cyan-200 disabled:opacity-40">{adding ? "Adding…" : "Add demo source"}</button></div>
+          {loading ? <div className="rounded-2xl border border-white/10 p-6 text-zinc-500">Loading connections…</div> : sources.length === 0 ? <div className="rounded-2xl border border-dashed border-white/10 p-8 text-zinc-500">No sources configured yet. Add the demo source or an approved API connection above.</div> : <div className="grid gap-4 lg:grid-cols-2">{sources.map((source) => <SourceCard key={source.id} source={source} patchSource={patchSource} requestRun={requestRun} />)}</div>}
         </section>
 
         <section className="mt-10 rounded-3xl border border-white/10 bg-white/[0.025] p-6">
-          <div className="flex items-center justify-between"><div><h2 className="text-xl font-semibold">Recent discovery runs</h2><p className="mt-1 text-sm text-zinc-500">Runs are requested explicitly and executed by the controlled discovery boundary.</p></div><span className="text-xs text-zinc-600">Latest 20</span></div>
+          <div className="flex items-center justify-between"><div><h2 className="text-xl font-semibold">Recent discovery runs</h2><p className="mt-1 text-sm text-zinc-500">Discovery runs execute when requested. Demo records are synthetic and clearly identified.</p></div><span className="text-xs text-zinc-600">Latest 20</span></div>
           <div className="mt-5 overflow-x-auto"><table className="w-full text-left text-sm"><thead className="text-zinc-600"><tr><th className="pb-3">Requested</th><th className="pb-3">Source</th><th className="pb-3">Status</th><th className="pb-3">Accepted</th><th className="pb-3">Rejected</th></tr></thead><tbody>{runs.length === 0 ? <tr><td colSpan={5} className="py-6 text-zinc-600">No runs requested yet.</td></tr> : runs.map((run) => <tr key={run.id} className="border-t border-white/5"><td className="py-3 text-zinc-400">{new Date(run.requestedAt).toLocaleString()}</td><td className="py-3 text-zinc-400">{sources.find((source) => source.id === run.sourceId)?.name ?? run.sourceId.slice(0, 8)}</td><td className="py-3 text-zinc-300">{run.status}</td><td className="py-3 text-zinc-400">{run.createdCount}</td><td className="py-3 text-zinc-500">{run.rejectedCount}</td></tr>)}</tbody></table></div>
         </section>
 

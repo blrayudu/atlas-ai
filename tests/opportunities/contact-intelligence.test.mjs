@@ -56,6 +56,21 @@ test("unsafe or malformed links and contact fields are not exposed as actionable
   assert.equal(result.directContactStatus, "NOT_FOUND_IN_RECORD");
 });
 
+
+test("shows a buyer website only when its URL is published as buyer-website evidence", () => {
+  const result = buildBuyerContactIntelligence({
+    ...tenderOpportunity,
+    evidence: [
+      ...tenderOpportunity.evidence,
+      { id: "buyer-website-123", sourceUrl: "https://buyer.example.eu", summary: "Buyer website URL published in the procurement notice." },
+    ],
+  });
+  assert.equal(result.hasDirectContact, false);
+  assert.equal(result.channels[1].type, "BUYER_WEBSITE");
+  assert.equal(result.channels[1].href, "https://buyer.example.eu");
+  assert.match(result.nextStep, /Verify the website identity/);
+});
+
 test("a safe top-level source URL takes precedence over evidence fallback", () => {
   const result = buildBuyerContactIntelligence({
     ...tenderOpportunity,

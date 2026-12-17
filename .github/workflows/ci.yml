@@ -30,6 +30,8 @@ jobs:
         run: npm run test:ted-procurement
       - name: Source coverage catalog tests
         run: npm run test:source-catalog
+      - name: Buyer contact intelligence tests
+        run: npm run test:buyer-contact-intelligence
       - name: Lint
         run: npm run lint
       - name: Build

@@ -42,6 +42,38 @@ export async function claimProductionJobs(limit = 10): Promise<ProductionJob[]> 
   return (data ?? []) as ProductionJob[];
 }
 
+export async function claimProductionDiscoveryJob(jobId: string, businessId: string): Promise<ProductionJob | null> {
+  const supabase = createSupabaseServiceClient();
+  const { data: pending, error: readError } = await supabase
+    .from("job_queue")
+    .select(JOB_COLUMNS)
+    .eq("id", jobId)
+    .eq("business_id", businessId)
+    .eq("kind", "DISCOVERY_RUN")
+    .eq("status", "PENDING")
+    .maybeSingle();
+
+  if (readError) throw readError;
+  if (!pending) return null;
+
+  const { data, error } = await supabase
+    .from("job_queue")
+    .update({
+      status: "RUNNING",
+      attempts: Number(pending.attempts ?? 0) + 1,
+      locked_at: new Date().toISOString(),
+    })
+    .eq("id", jobId)
+    .eq("business_id", businessId)
+    .eq("kind", "DISCOVERY_RUN")
+    .eq("status", "PENDING")
+    .select(JOB_COLUMNS)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data ? (data as ProductionJob) : null;
+}
+
 export async function markProductionJobSucceeded(
   jobId: string,
   result: Record<string, unknown>,

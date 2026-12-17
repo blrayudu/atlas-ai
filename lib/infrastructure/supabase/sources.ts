@@ -31,7 +31,7 @@ export async function listProductionSources(businessId: string) {
 
 export async function createProductionSource(input: { businessId: string; sourceKey: string; name: string; kind: SourceKind; description?: string; config?: Record<string, unknown> }) {
   const supabase = await createSupabaseServerClient();
-  const { data, error } = await supabase.from("discovery_sources").insert({ business_id: input.businessId, source_key: input.sourceKey, name: input.name, kind: input.kind, description: input.description ?? "", enabled: false, status: "READY", config: input.config ?? {}, min_interval_seconds: 3600, daily_run_limit: 24, min_opportunity_score: 40, require_identity: true, require_evidence: true }).select(SOURCE_COLUMNS).single();
+  const { data, error } = await supabase.from("discovery_sources").insert({ business_id: input.businessId, source_key: input.sourceKey, name: input.name, kind: input.kind, description: input.description ?? "", enabled: false, status: "READY", config: input.config ?? {}, min_interval_seconds: input.kind === "MOCK" ? 60 : 3600, daily_run_limit: 24, min_opportunity_score: 40, require_identity: true, require_evidence: true }).select(SOURCE_COLUMNS).single();
   if (error) throw error;
   return toSource(data as SourceRow);
 }

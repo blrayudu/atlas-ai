@@ -4,8 +4,22 @@ import { createProductionSource, listProductionSources, updateProductionSource }
 import { SOURCE_KINDS, SOURCE_STATUSES, type SourceKind, type SourceStatus } from "@/lib/sources/types";
 export const runtime = "nodejs";
 function sanitizeConfig(kind: SourceKind, input: unknown) {
-  if (!input || typeof input !== "object" || Array.isArray(input) || kind !== "API") return {};
-  const value = input as Record<string, unknown>; const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
+  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
+  const value = input as Record<string, unknown>;
+  if (kind === "CSV") {
+    if (!Array.isArray(value.records)) return {};
+    const records = value.records.slice(0, 250).flatMap((entry, index) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const row = entry as Record<string, unknown>;
+      const text = (key: string, max: number) => typeof row[key] === "string" ? (row[key] as string).trim().slice(0, max) : "";
+      const name = text("name", 120), email = text("email", 254), phone = text("phone", 40);
+      if (!name || (!email && !phone)) return [];
+      return [{ sourceReference: text("sourceReference", 80) || `csv-row-${index + 1}`, name, ...(email ? { email } : {}), ...(phone ? { phone } : {}), location: text("location", 120), serviceIntent: text("serviceIntent", 120), summary: text("summary", 500) }];
+    });
+    return { records };
+  }
+  if (kind !== "API") return {};
+  const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
   if (provider === "YELP_FUSION") return { provider, location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "", term: typeof value.term === "string" ? value.term.trim().slice(0, 100) : "" };
   if (provider === "GOOGLE_PLACES") return { provider, location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "", term: typeof value.term === "string" ? value.term.trim().slice(0, 140) : "", regionCode: typeof value.regionCode === "string" ? value.regionCode.trim().slice(0, 2).toUpperCase() : "", openNow: value.openNow === true };
   return {};
@@ -14,9 +28,7 @@ export async function GET() { const business = await getCurrentBusiness(); if (!
 export async function POST(request: NextRequest) {
   const business = await getCurrentBusiness(); if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 }); let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 }); }
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid source payload." }, { status: 400 }); const value = body as Record<string, unknown>; const kind = value.kind as SourceKind;
-  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 }); const config = sanitizeConfig(kind, value.config);
-  if (kind === "API" && config.provider === "YELP_FUSION" && (!config.location || !config.term)) return NextResponse.json({ error: "Yelp Fusion sources require a location and search term." }, { status: 400 });
-  if (kind === "API" && config.provider === "GOOGLE_PLACES" && (!config.location || !config.term)) return NextResponse.json({ error: "Google Places sources require a location and search term." }, { status: 400 });
+  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 }); if (kind === "API") return NextResponse.json({ error: "External API sources are disabled in the zero-cost prototype. Use CSV import or the synthetic demo source." }, { status: 400 }); const config = sanitizeConfig(kind, value.config);
   try { return NextResponse.json({ source: await createProductionSource({ businessId: business.id, sourceKey: value.sourceKey.trim(), name: value.name.trim(), kind, description: typeof value.description === "string" ? value.description.trim() : undefined, config }) }, { status: 201 }); } catch { return NextResponse.json({ error: "Unable to create source." }, { status: 500 }); }
 }
 export async function PATCH(request: NextRequest) {

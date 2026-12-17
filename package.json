@@ -12,7 +12,8 @@
     "test:engineering:runner": "node scripts/engineering/runner-smoke.mjs",
     "engineering:autonomous": "node scripts/engineering/autonomous-agent.mjs",
     "test:csv": "node --test tests/sources/csv-parser.test.mjs",
-    "test:intelligence": "node --test tests/sources/opportunity-intelligence.test.mjs"
+    "test:intelligence": "node --test tests/sources/opportunity-intelligence.test.mjs",
+    "test:discovery-normalization": "node --test tests/sources/normalize-opportunity.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",
@@ -31,4 +32,4 @@
     "tailwindcss": "latest",
     "typescript": "latest"
   }
-}
+}\n

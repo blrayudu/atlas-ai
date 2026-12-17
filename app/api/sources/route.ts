@@ -4,7 +4,7 @@ import { createProductionSource, listProductionSources, updateProductionSource }
 import { SOURCE_KINDS, SOURCE_STATUSES, type SourceKind, type SourceStatus } from "@/lib/sources/types";
 export const runtime = "nodejs";
 function sanitizeConfig(kind: SourceKind, input: unknown) {
-  if (!input || typeof input !== "object" || Array.isArray(input) || kind !== "API") return {};
+  if (!input || typeof input !== "object" || Array.isArray(input)) return {};
   const value = input as Record<string, unknown>;
   if (kind === "CSV") {
     if (!Array.isArray(value.records)) return {};
@@ -28,7 +28,7 @@ export async function GET() { const business = await getCurrentBusiness(); if (!
 export async function POST(request: NextRequest) {
   const business = await getCurrentBusiness(); if (!business) return NextResponse.json({ error: "Authentication required." }, { status: 401 }); let body: unknown; try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid JSON payload." }, { status: 400 }); }
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid source payload." }, { status: 400 }); const value = body as Record<string, unknown>; const kind = value.kind as SourceKind;
-  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 }); const config = sanitizeConfig(kind, value.config);
+  if (typeof value.sourceKey !== "string" || typeof value.name !== "string" || !SOURCE_KINDS.includes(kind)) return NextResponse.json({ error: "sourceKey, name, and a supported kind are required." }, { status: 400 }); if (kind === "API") return NextResponse.json({ error: "External API sources are disabled in the zero-cost prototype. Use CSV import or the synthetic demo source." }, { status: 400 }); const config = sanitizeConfig(kind, value.config);
   if (kind === "API" && config.provider === "YELP_FUSION" && (!config.location || !config.term)) return NextResponse.json({ error: "Yelp Fusion sources require a location and search term." }, { status: 400 });
   if (kind === "API" && config.provider === "GOOGLE_PLACES" && (!config.location || !config.term)) return NextResponse.json({ error: "Google Places sources require a location and search term." }, { status: 400 });
   try { return NextResponse.json({ source: await createProductionSource({ businessId: business.id, sourceKey: value.sourceKey.trim(), name: value.name.trim(), kind, description: typeof value.description === "string" ? value.description.trim() : undefined, config }) }, { status: 201 }); } catch { return NextResponse.json({ error: "Unable to create source." }, { status: 500 }); }

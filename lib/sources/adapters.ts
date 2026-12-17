@@ -58,11 +58,61 @@ export const mockDiscoveryAdapter: DiscoveryAdapter = {
   },
 };
 
+export const csvDiscoveryAdapter: DiscoveryAdapter = {
+  kind: "CSV",
+  async discover(source) {
+    const records = Array.isArray(source.config.records) ? source.config.records : [];
+    const capturedAt = new Date().toISOString();
+    return records.flatMap((entry, index) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const row = entry as Record<string, unknown>;
+      const name = typeof row.name === "string" ? row.name.trim() : "";
+      const email = typeof row.email === "string" ? row.email.trim() : "";
+      const phone = typeof row.phone === "string" ? row.phone.trim() : "";
+      if (!name || (!email && !phone)) return [];
+      const serviceIntent = typeof row.serviceIntent === "string" ? row.serviceIntent.trim() : "";
+      const summary = typeof row.summary === "string" && row.summary.trim()
+        ? row.summary.trim()
+        : "User-provided CSV record. Buying intent has not been independently verified.";
+      const intentText = `${serviceIntent} ${summary}`.toLowerCase();
+      const intentTerms = ["enquiry", "inquiry", "interested", "consultation", "appointment", "book", "booking", "quote", "pricing", "request", "need"];
+      const intentMatches = intentTerms.filter((term) => intentText.includes(term)).length;
+      const intentScore = intentMatches > 0 ? Math.min(0.85, 0.55 + intentMatches * 0.08) : 0.2;
+      const identityScore = email || phone ? 0.75 : 0.2;
+      const score = Math.min(85, Math.round(25 + (serviceIntent ? 20 : 0) + intentScore * 35 + identityScore * 20));
+      const sourceReference = typeof row.sourceReference === "string" ? row.sourceReference : `csv-row-${index + 1}`;
+      return [{
+        sourceReference,
+        name,
+        ...(email ? { email } : {}),
+        ...(phone ? { phone } : {}),
+        ...(typeof row.location === "string" && row.location ? { location: row.location } : {}),
+        ...(serviceIntent ? { serviceIntent } : {}),
+        summary,
+        score,
+        scoreExplanation: intentMatches
+          ? `Rule-based score: service context and ${intentMatches} enquiry/booking keyword(s) were found in user-provided text. This is a heuristic, not verified buying intent.`
+          : "Rule-based score: identity and service context are present, but no explicit enquiry or booking language was detected.",
+        contactability: "UNKNOWN" as const,
+        signals: [
+          { type: "SERVICE_RELEVANCE" as const, score: serviceIntent ? 0.7 : 0.35, reason: serviceIntent ? "A service or requirement was supplied in the CSV." : "No service intent column value was supplied." },
+          { type: "BUYING_INTENT" as const, score: intentScore, reason: intentMatches ? `Matched ${intentMatches} enquiry/booking keyword(s) in imported text.` : "No explicit enquiry or booking language was detected." },
+          { type: "IDENTITY_CONFIDENCE" as const, score: identityScore, reason: "Name and contact field were provided by the workspace owner." },
+          { type: "SOURCE_CONFIDENCE" as const, score: 0.65, reason: "User-provided CSV; source authenticity has not been independently verified." },
+          { type: "CONTACTABILITY" as const, score: 0, reason: "Contact permission is unknown; a phone number or email does not establish consent." },
+        ],
+        evidence: [{ id: `csv-evidence-${index + 1}`, kind: "USER_PROVIDED" as const, summary: "User-provided CSV row; not independently verified.", capturedAt }],
+      }];
+    });
+  },
+};
+
 export const yelpFusionDiscoveryAdapter: DiscoveryAdapter = { kind: "API", discover: discoverWithYelpFusion };
 export const googlePlacesDiscoveryAdapter: DiscoveryAdapter = { kind: "API", discover: discoverWithGooglePlaces };
 
 export function getDiscoveryAdapter(source: DiscoverySource): DiscoveryAdapter | null {
   if (source.kind === "MOCK") return mockDiscoveryAdapter;
+  if (source.kind === "CSV") return csvDiscoveryAdapter;
   if (isYelpFusionSource(source)) return yelpFusionDiscoveryAdapter;
   if (isGooglePlacesSource(source)) return googlePlacesDiscoveryAdapter;
   return null;

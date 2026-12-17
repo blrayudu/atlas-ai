@@ -20,6 +20,8 @@ jobs:
         run: npm install
       - name: CSV parser tests
         run: npm run test:csv
+      - name: Opportunity intelligence tests
+        run: npm run test:intelligence
       - name: Lint
         run: npm run lint
       - name: Build

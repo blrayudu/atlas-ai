@@ -56,3 +56,18 @@ No production database migration or Vercel deployment is required for this proto
 ## Zero-cost CSV import
 
 CSV imports accept `name` and at least one of `email` or `phone`. Optional columns are `location`, `serviceIntent`, and `summary` (headers are case-insensitive; spaces, underscores, and hyphens are ignored). Imports are limited to 250 valid rows and 1 MB. CSV content is stored in the source configuration for this prototype, scoped to the authenticated business. Scores are deterministic heuristics, not verified buying intent. Contact permission remains unknown unless separately verified. No outbound messages are sent.
+
+
+## Opportunity intelligence foundation (RE-1)
+
+The deterministic opportunity-intelligence module is provider-neutral and runs without paid APIs or AI calls. It provides:
+
+- conservative B2B / consumer / unknown classification; ambiguous or conflicting evidence remains unknown
+- explicit request-intent categories for procurement, quotes, bookings, service requests, and product interest
+- evidence-quality labels that distinguish first-party inbound events, user-provided records, and linked public sources that remain unverified
+- explainable 0–100 triage scoring with fixed component weights for intent, recency, evidence, identity, and request detail
+- conservative duplicate identity keys using normalized email, phone, and source-scoped references
+
+The score is a triage aid, not proof of buying intent. A public URL does not establish source accuracy, reuse rights, or permission to contact. Location, country, and currency are not inferred from names or language. This PR adds a tested domain foundation; it does not activate external discovery sources, change persistence schemas, or send messages.
+
+Run the focused checks with `npm run test:intelligence` and `npm run test:csv`.

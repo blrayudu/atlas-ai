@@ -164,7 +164,7 @@ export default function SourcesPage() {
           </div>
           <div className="mt-6 grid gap-3 sm:grid-cols-3">
             <Summary label="Connections" value={configuredCount} detail="configured for this workspace" />
-            <Summary label="Ready" value={enabledReadyCount} detail="enabled production sources" />
+            <Summary label="Ready" value={enabledReadyCount} detail="enabled discovery sources" />
             <Summary label="Discovery" value={enabledReadyCount > 0 ? "Ready" : "Not enabled"} detail="no run starts automatically" />
           </div>
         </header>

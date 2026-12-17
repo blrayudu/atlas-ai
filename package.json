@@ -10,7 +10,8 @@
     "validate:launch": "node scripts/engineering/launch-readiness.mjs",
     "validate:engineering": "node scripts/engineering/validate.mjs",
     "test:engineering:runner": "node scripts/engineering/runner-smoke.mjs",
-    "engineering:autonomous": "node scripts/engineering/autonomous-agent.mjs"
+    "engineering:autonomous": "node scripts/engineering/autonomous-agent.mjs",
+    "test:csv": "node --test tests/sources/csv-parser.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "latest",

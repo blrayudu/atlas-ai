@@ -1,6 +1,4 @@
 import type { DiscoverySource } from "@/lib/sources/types";
-import { discoverWithYelpFusion, isYelpFusionSource } from "@/lib/sources/yelp";
-import { discoverWithGooglePlaces, isGooglePlacesSource } from "@/lib/sources/google-places";
 
 export type DiscoveryAdapterOpportunity = {
   sourceReference: string;
@@ -107,13 +105,8 @@ export const csvDiscoveryAdapter: DiscoveryAdapter = {
   },
 };
 
-export const yelpFusionDiscoveryAdapter: DiscoveryAdapter = { kind: "API", discover: discoverWithYelpFusion };
-export const googlePlacesDiscoveryAdapter: DiscoveryAdapter = { kind: "API", discover: discoverWithGooglePlaces };
-
 export function getDiscoveryAdapter(source: DiscoverySource): DiscoveryAdapter | null {
   if (source.kind === "MOCK") return mockDiscoveryAdapter;
   if (source.kind === "CSV") return csvDiscoveryAdapter;
-  if (isYelpFusionSource(source)) return yelpFusionDiscoveryAdapter;
-  if (isGooglePlacesSource(source)) return googlePlacesDiscoveryAdapter;
   return null;
 }

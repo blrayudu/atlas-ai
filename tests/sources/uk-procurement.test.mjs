@@ -60,3 +60,8 @@ test("applies optional keyword and CPV prefix filters", () => {
 test("ignores malformed and non-identifiable releases", () => {
   assert.deepEqual(parseFindTenderReleases({ releases: [{ ...release, id: "" }, { ...release, tender: {} }] }), []);
 });
+
+test("excludes award-only releases from tender discovery", () => {
+  const award = { ...release, id: "award-2026", tag: ["award"] };
+  assert.deepEqual(parseFindTenderReleases({ releases: [award] }), []);
+});

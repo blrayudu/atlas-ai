@@ -1,4 +1,5 @@
 import type { DiscoverySource } from "@/lib/sources/types";
+import { buildFindTenderQuery, isSafeFindTenderNextUrl, parseFindTenderReleases } from "@/lib/sources/uk-procurement.mjs";
 
 export type DiscoveryAdapterOpportunity = {
   sourceReference: string;
@@ -21,7 +22,9 @@ export type DiscoveryAdapterOpportunity = {
     kind: "SOURCE_CONTENT" | "USER_PROVIDED" | "API_RESULT" | "INBOUND_EVENT";
     summary: string;
     capturedAt: string;
+    sourceUrl?: string;
   }>;
+  publishedAt?: string;
 };
 
 export type DiscoveryAdapter = {
@@ -105,8 +108,52 @@ export const csvDiscoveryAdapter: DiscoveryAdapter = {
   },
 };
 
+
+export const findTenderDiscoveryAdapter: DiscoveryAdapter = {
+  kind: "PUBLIC_WEB",
+  async discover(source) {
+    const lookbackDays = Number(source.config.lookbackDays ?? 7);
+    const filters = {
+      keywords: Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [],
+      cpvPrefixes: Array.isArray(source.config.cpvPrefixes) ? source.config.cpvPrefixes as string[] : [],
+    };
+    let nextUrl: URL | null = buildFindTenderQuery(new Date(), lookbackDays);
+    const capturedAt = new Date().toISOString();
+    const opportunities: DiscoveryAdapterOpportunity[] = [];
+    const seen = new Set<string>();
+    for (let page = 0; page < 3 && nextUrl; page += 1) {
+      if (!isSafeFindTenderNextUrl(nextUrl.toString())) throw new Error("Find a Tender returned an unsafe pagination URL.");
+      const response = await fetch(nextUrl, {
+        headers: { Accept: "application/json", "User-Agent": "AtlasAI/1.0 (public procurement discovery)" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (response.status === 429 || response.status === 503) {
+        const retryAfter = response.headers.get("Retry-After");
+        throw new Error(`Find a Tender rate limit/service response (${response.status}). Retry-After: ${retryAfter ?? "not supplied"}. No automatic retry was attempted.`);
+      }
+      if (response.status >= 300 && response.status < 400) throw new Error("Find a Tender redirected the request; redirects are not followed.");
+      if (!response.ok) throw new Error(`Find a Tender request failed with HTTP ${response.status}.`);
+      const body = await response.text();
+      if (body.length > 5 * 1024 * 1024) throw new Error("Find a Tender response exceeded the 5 MB safety limit.");
+      let payload: unknown;
+      try { payload = JSON.parse(body); } catch { throw new Error("Find a Tender returned invalid JSON."); }
+      for (const item of parseFindTenderReleases(payload, { capturedAt, filters })) {
+        if (!seen.has(item.sourceReference)) { seen.add(item.sourceReference); opportunities.push(item as DiscoveryAdapterOpportunity); }
+      }
+      const next = (payload as { links?: { next?: unknown } } | null)?.links?.next;
+      if (typeof next !== "string" || !next) { nextUrl = null; continue; }
+      if (!isSafeFindTenderNextUrl(next)) throw new Error("Find a Tender returned a pagination link outside its official API endpoint.");
+      nextUrl = new URL(next);
+      if (page < 2) await new Promise((resolve) => setTimeout(resolve, 1_000));
+    }
+    return opportunities;
+  },
+};
+
 export function getDiscoveryAdapter(source: DiscoverySource): DiscoveryAdapter | null {
   if (source.kind === "MOCK") return mockDiscoveryAdapter;
   if (source.kind === "CSV") return csvDiscoveryAdapter;
+  if (source.kind === "PUBLIC_WEB" && source.config.provider === "UK_FIND_TENDER") return findTenderDiscoveryAdapter;
   return null;
 }

@@ -4,9 +4,11 @@ AI-powered lead conversion and customer automation platform.
 
 ## Project status
 
-**Phase:** M0 Foundation
-**Prototype policy:** Zero paid AI/API dependency.
-**Production policy:** Multi-tenant, server-side secrets, database isolation, and explicit usage limits.
+**Phase:** Discovery-first working prototype.
+**Current objective:** make the end-to-end discovery → opportunity review workflow work before adding production features.
+**Deployment:** Vercel deployments are paused; changes are built and validated through GitHub pull requests.
+**Prototype policy:** the deterministic demo discovery flow must work without paid AI/API dependencies.
+**Demo data:** fixtures are synthetic test records, not real people, enquiries, or verified buying intent.
 
 ## Product vision
 
@@ -41,6 +43,12 @@ GitHub is the canonical source of truth. Product requirements, architecture, dat
 - M9: WhatsApp/email/calendar integrations
 - M10: Billing and production hardening
 
-## Current milestone
+## Current prototype milestone
 
-M0 only. Do not skip ahead until the foundation is reviewed.
+1. Add and enable the deterministic demo source from Source Controls.
+2. Run discovery from the interface and execute only that business's discovery job.
+3. Persist deduplicated opportunities in the current workspace.
+4. Review the source, evidence, signals, and score in the Opportunity Inbox.
+5. Keep paid external discovery integrations and autonomous outreach out of the zero-cost demo path.
+
+No production database migration or Vercel deployment is required for this prototype milestone.

@@ -128,6 +128,7 @@ export default function SourcesPage() {
   }
 
   async function requestRun(sourceId: string) {
+    setMessage(null);
     const response = await fetch("/api/sources/runs", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -200,7 +201,7 @@ export default function SourcesPage() {
         </section>
 
         <section className="mt-8">
-          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">Your connections</h2><p className="mt-1 text-sm text-zinc-500">Enable a connection explicitly before requesting discovery.</p></div><button type="button" disabled={adding} onClick={() => void addDemoSource()} className="rounded-xl border border-cyan-400/20 px-4 py-2.5 text-sm font-medium text-cyan-200 disabled:opacity-40">{adding ? "Adding…" : "Add demo source"}</button></div>
+          <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><div><h2 className="text-xl font-semibold">Your connections</h2><p className="mt-1 text-sm text-zinc-500">Enable a connection explicitly before requesting discovery.</p></div><button type="button" disabled={adding || loading} onClick={() => void addDemoSource()} className="rounded-xl border border-cyan-400/20 px-4 py-2.5 text-sm font-medium text-cyan-200 disabled:opacity-40">{adding ? "Adding…" : "Add demo source"}</button></div>
           {loading ? <div className="rounded-2xl border border-white/10 p-6 text-zinc-500">Loading connections…</div> : sources.length === 0 ? <div className="rounded-2xl border border-dashed border-white/10 p-8 text-zinc-500">No sources configured yet. Add the demo source or an approved API connection above.</div> : <div className="grid gap-4 lg:grid-cols-2">{sources.map((source) => <SourceCard key={source.id} source={source} patchSource={patchSource} requestRun={requestRun} />)}</div>}
         </section>
 

@@ -5,7 +5,21 @@ import { SOURCE_KINDS, SOURCE_STATUSES, type SourceKind, type SourceStatus } fro
 export const runtime = "nodejs";
 function sanitizeConfig(kind: SourceKind, input: unknown) {
   if (!input || typeof input !== "object" || Array.isArray(input) || kind !== "API") return {};
-  const value = input as Record<string, unknown>; const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
+  const value = input as Record<string, unknown>;
+  if (kind === "CSV") {
+    if (!Array.isArray(value.records)) return {};
+    const records = value.records.slice(0, 250).flatMap((entry, index) => {
+      if (!entry || typeof entry !== "object" || Array.isArray(entry)) return [];
+      const row = entry as Record<string, unknown>;
+      const text = (key: string, max: number) => typeof row[key] === "string" ? (row[key] as string).trim().slice(0, max) : "";
+      const name = text("name", 120), email = text("email", 254), phone = text("phone", 40);
+      if (!name || (!email && !phone)) return [];
+      return [{ sourceReference: text("sourceReference", 80) || `csv-row-${index + 1}`, name, ...(email ? { email } : {}), ...(phone ? { phone } : {}), location: text("location", 120), serviceIntent: text("serviceIntent", 120), summary: text("summary", 500) }];
+    });
+    return { records };
+  }
+  if (kind !== "API") return {};
+  const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";
   if (provider === "YELP_FUSION") return { provider, location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "", term: typeof value.term === "string" ? value.term.trim().slice(0, 100) : "" };
   if (provider === "GOOGLE_PLACES") return { provider, location: typeof value.location === "string" ? value.location.trim().slice(0, 120) : "", term: typeof value.term === "string" ? value.term.trim().slice(0, 140) : "", regionCode: typeof value.regionCode === "string" ? value.regionCode.trim().slice(0, 2).toUpperCase() : "", openNow: value.openNow === true };
   return {};

@@ -50,6 +50,30 @@ test("maps public tender releases into evidence-backed B2B opportunities", () =>
   assert.equal(result[0].evidence[0].sourceUrl, "https://www.find-tender.service.gov.uk/Notice/012345-2026");
 });
 
+
+test("extracts published buyer contactPoint details from the matching OCDS buyer party", () => {
+  const withContact = {
+    ...release,
+    buyer: { ...release.buyer, id: "buyer-1" },
+    parties: [{
+      id: "buyer-1",
+      name: "Example City Council",
+      roles: ["buyer"],
+      contactPoint: {
+        name: "Procurement Team",
+        email: "procurement@example.gov.uk",
+        telephone: "+44 20 1234 5678",
+        url: "https://www.example.gov.uk/procurement",
+      },
+    }],
+  };
+  const [result] = parseFindTenderReleases({ releases: [withContact] });
+  assert.equal(result.email, "procurement@example.gov.uk");
+  assert.equal(result.phone, "+44 20 1234 5678");
+  assert.equal(result.evidence[1].sourceUrl, "https://www.example.gov.uk/procurement");
+  assert.match(result.evidence[1].summary, /verify the site identity/);
+});
+
 test("applies optional keyword and CPV prefix filters", () => {
   assert.equal(parseFindTenderReleases({ releases: [release] }, { filters: { keywords: ["website"] } }).length, 1);
   assert.equal(parseFindTenderReleases({ releases: [release] }, { filters: { keywords: ["construction"] } }).length, 0);

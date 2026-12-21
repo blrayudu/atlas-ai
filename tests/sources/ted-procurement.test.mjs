@@ -58,6 +58,22 @@ test("maps multilingual TED competition notices into evidence-backed B2B opportu
   assert.equal(result[0].evidence[0].sourceUrl, notice.links.html.eng);
 });
 
+
+test("extracts buyer contact fields only when the TED notice publishes them", () => {
+  const [result] = parseTedNotices({ notices: [{
+    ...notice,
+    "buyer-email": ["procurement@example.eu"],
+    "touchpoint-tel-buyer": ["+49 30 123456"],
+    "buyer-contact-point": { eng: ["Procurement department"] },
+    "buyer-internet-address": ["https://buyer.example.eu"],
+  }] });
+  assert.equal(result.email, "procurement@example.eu");
+  assert.equal(result.phone, "+49 30 123456");
+  assert.match(result.summary, /Buyer contact point: Procurement department/);
+  assert.equal(result.evidence[1].sourceUrl, "https://buyer.example.eu");
+  assert.match(result.evidence[1].summary, /verify the site identity/);
+});
+
 test("uses the official TED search page when a notice has no direct link", () => {
   const [result] = parseTedNotices({ notices: [{ ...notice, links: undefined }] });
   assert.match(result.evidence[0].sourceUrl, /^https:\/\/ted\.europa\.eu\/en\/search\/result\?/);

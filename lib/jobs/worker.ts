@@ -6,6 +6,8 @@ import { finishProductionDiscoveryRun, getProductionDiscoveryContext, getProduct
 import { buildRevenueIntelligence } from "@/lib/intelligence";
 import { getDiscoveryAdapter } from "@/lib/sources/adapters";
 import { normalizeDiscoveredOpportunity } from "@/lib/sources/normalize-opportunity.mjs";
+import { resolveDiscoveryKeywords } from "@/lib/profiles/discovery-keywords.mjs";
+import { createSourceFetchCache, getProfileForDiscovery } from "@/lib/infrastructure/supabase/discovery-support";
 
 export type JobHandlerResult = Record<string, unknown>;
 type JobHandler = (job: ProductionJob) => Promise<JobHandlerResult>;
@@ -36,8 +38,27 @@ async function executeDiscoveryRun(job: ProductionJob): Promise<JobHandlerResult
     await finishProductionDiscoveryRun(runId, job.business_id, { status: "DEFERRED", discoveredCount: 0, createdCount: 0, rejectedCount: 0, error: `Source kind/provider ${context.source.kind}/${String(context.source.config.provider ?? "unspecified")} has no approved execution adapter.` });
     return { outcome: "DEFERRED", runId, sourceKind: context.source.kind, autonomousExecution: false };
   }
+  // Profile-seeded keywords: explicit source keywords win; otherwise seed
+  // from the customer profile's offerings/industries so a freelancer does
+  // not hand-write keywords per source. Profile load failure must not fail
+  // the run — it proceeds unfiltered and reports keywordOrigin "none".
+  let keywordOrigin: string = "none";
+  let keywords: string[] = [];
   try {
-    const discovered = await adapter.discover(context.source);
+    const profile = await getProfileForDiscovery(job.business_id).catch(() => null);
+    const resolved = resolveDiscoveryKeywords({
+      configKeywords: context.source.config.keywords,
+      profile,
+      useProfileKeywords: context.source.config.useProfileKeywords !== false,
+    });
+    keywords = resolved.keywords;
+    keywordOrigin = resolved.origin;
+  } catch {
+    keywords = Array.isArray(context.source.config.keywords) ? context.source.config.keywords as string[] : [];
+    keywordOrigin = keywords.length ? "override" : "none";
+  }
+  try {
+    const discovered = await adapter.discover(context.source, { keywords, sharedCache: createSourceFetchCache() });
     let createdCount = 0;
     let rejectedCount = 0;
     const discoveredAt = new Date().toISOString();
@@ -51,7 +72,7 @@ async function executeDiscoveryRun(job: ProductionJob): Promise<JobHandlerResult
       createdCount += 1;
     }
     await finishProductionDiscoveryRun(runId, job.business_id, { status: "SUCCEEDED", discoveredCount: discovered.length, createdCount, rejectedCount });
-    return { outcome: "SUCCEEDED", runId, sourceKind: context.source.kind, discoveredCount: discovered.length, createdCount, rejectedCount, autonomousExecution: false };
+    return { outcome: "SUCCEEDED", runId, sourceKind: context.source.kind, discoveredCount: discovered.length, createdCount, rejectedCount, keywordOrigin, keywords, autonomousExecution: false };
   } catch (error) {
     const message = error instanceof Error ? error.message : "Discovery execution failed.";
     await finishProductionDiscoveryRun(runId, job.business_id, { status: "FAILED", discoveredCount: 0, createdCount: 0, rejectedCount: 0, error: message });

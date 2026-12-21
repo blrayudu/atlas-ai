@@ -1,7 +1,7 @@
 import type { DiscoverySource } from "@/lib/sources/types";
 import { buildFindTenderQuery, isSafeFindTenderNextUrl, parseFindTenderReleases } from "@/lib/sources/uk-procurement.mjs";
 import { discoverTedNotices } from "@/lib/sources/ted-procurement.mjs";
-import { discoverRemoteOkJobs, discoverRemotiveJobs } from "@/lib/sources/remote-jobs.mjs";
+import { discoverRemoteOkJobs, discoverRemotiveJobs, type SharedFetchCache } from "@/lib/sources/remote-jobs.mjs";
 
 export type DiscoveryAdapterOpportunity = {
   sourceReference: string;
@@ -29,10 +29,22 @@ export type DiscoveryAdapterOpportunity = {
   publishedAt?: string;
 };
 
+export type DiscoveryAdapterContext = {
+  /** Keywords resolved by the worker (source override or profile-seeded). */
+  keywords?: string[];
+  /** Persisted fetch cache so rate guidance holds across instances. */
+  sharedCache?: SharedFetchCache | null;
+};
+
 export type DiscoveryAdapter = {
   kind: DiscoverySource["kind"];
-  discover(source: DiscoverySource): Promise<DiscoveryAdapterOpportunity[]>;
+  discover(source: DiscoverySource, context?: DiscoveryAdapterContext): Promise<DiscoveryAdapterOpportunity[]>;
 };
+
+function resolvedKeywords(source: DiscoverySource, context?: DiscoveryAdapterContext): string[] {
+  if (context?.keywords) return context.keywords;
+  return Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [];
+}
 
 const MOCK_FIXTURES: DiscoveryAdapterOpportunity[] = [
   {
@@ -113,10 +125,10 @@ export const csvDiscoveryAdapter: DiscoveryAdapter = {
 
 export const findTenderDiscoveryAdapter: DiscoveryAdapter = {
   kind: "PUBLIC_WEB",
-  async discover(source) {
+  async discover(source, context) {
     const lookbackDays = Number(source.config.lookbackDays ?? 7);
     const filters = {
-      keywords: Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [],
+      keywords: resolvedKeywords(source, context),
       cpvPrefixes: Array.isArray(source.config.cpvPrefixes) ? source.config.cpvPrefixes as string[] : [],
     };
     let nextUrl: URL | null = buildFindTenderQuery(new Date(), lookbackDays);
@@ -155,10 +167,10 @@ export const findTenderDiscoveryAdapter: DiscoveryAdapter = {
 
 export const tedDiscoveryAdapter: DiscoveryAdapter = {
   kind: "PUBLIC_WEB",
-  async discover(source) {
+  async discover(source, context) {
     const lookbackDays = Number(source.config.lookbackDays ?? 7);
     const filters = {
-      keywords: Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [],
+      keywords: resolvedKeywords(source, context),
       cpvPrefixes: Array.isArray(source.config.cpvPrefixes) ? source.config.cpvPrefixes as string[] : [],
     };
     return discoverTedNotices({ lookbackDays, filters });
@@ -167,17 +179,17 @@ export const tedDiscoveryAdapter: DiscoveryAdapter = {
 
 export const remotiveDiscoveryAdapter: DiscoveryAdapter = {
   kind: "PUBLIC_WEB",
-  async discover(source) {
-    const keywords = Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [];
-    return discoverRemotiveJobs({ filters: { keywords } }) as Promise<DiscoveryAdapterOpportunity[]>;
+  async discover(source, context) {
+    const keywords = resolvedKeywords(source, context);
+    return discoverRemotiveJobs({ filters: { keywords }, sharedCache: context?.sharedCache ?? null }) as Promise<DiscoveryAdapterOpportunity[]>;
   },
 };
 
 export const remoteOkDiscoveryAdapter: DiscoveryAdapter = {
   kind: "PUBLIC_WEB",
-  async discover(source) {
-    const keywords = Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [];
-    return discoverRemoteOkJobs({ filters: { keywords } }) as Promise<DiscoveryAdapterOpportunity[]>;
+  async discover(source, context) {
+    const keywords = resolvedKeywords(source, context);
+    return discoverRemoteOkJobs({ filters: { keywords }, sharedCache: context?.sharedCache ?? null }) as Promise<DiscoveryAdapterOpportunity[]>;
   },
 };
 

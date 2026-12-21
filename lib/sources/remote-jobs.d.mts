@@ -12,11 +12,17 @@ export type RemoteJobOpportunity = {
   evidence: Array<{ id: string; kind: "API_RESULT"; summary: string; sourceUrl: string; capturedAt: string }>;
 };
 
+export type SharedFetchCache = {
+  get(key: string): Promise<{ fetchedAt: number; payload: unknown } | null>;
+  set(key: string, entry: { fetchedAt: number; payload: unknown }): Promise<void>;
+};
+
 export type RemoteJobsOptions = {
   capturedAt?: string;
   filters?: { keywords?: string[] };
   now?: Date;
   fetchImpl?: typeof fetch;
+  sharedCache?: SharedFetchCache | null;
 };
 
 export function parseRemotiveJobs(payload: unknown, options?: RemoteJobsOptions): RemoteJobOpportunity[];

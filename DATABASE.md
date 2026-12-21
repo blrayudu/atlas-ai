@@ -131,6 +131,15 @@ Until this migration is applied to a project, the API returns
 `503 PROFILE_STORAGE_UNAVAILABLE` and the UI falls back to honestly-labelled
 browser storage.
 
+### `202612210002_source_fetch_cache.sql` — persisted source fetch cache (PR2)
+`source_fetch_cache`: one row per discovery provider (`provider` primary
+key, `payload` jsonb, `fetched_at`). Holds only public listing payloads so
+rate-limited sources (Remotive ~4 requests/day guidance, Remote OK) are
+fetched once per cache window across all serverless instances, not once
+per instance. RLS enabled with no anon/authenticated policies — service
+role (discovery worker) only. Until applied, adapters fall back to their
+in-memory cache.
+
 ## Rules for schema changes
 
 - Migrations are additive and ordered; never edit an applied migration.

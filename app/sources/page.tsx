@@ -12,6 +12,7 @@ export default function SourcesPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
+  const [jobKeywords, setJobKeywords] = useState("");
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -166,7 +167,7 @@ export default function SourcesPage() {
         const response = await fetch("/api/sources", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ sourceKey, name, kind: "PUBLIC_WEB", description, config: { provider } }),
+          body: JSON.stringify({ sourceKey, name, kind: "PUBLIC_WEB", description, config: { provider, keywords: jobKeywords.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 10) } }),
         });
         const data = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(data.error ?? `Unable to connect ${name}.`);
@@ -359,6 +360,8 @@ export default function SourcesPage() {
               <h2 className="mt-2 text-xl font-semibold text-zinc-100">Remotive &amp; Remote OK remote jobs</h2>
               <p className="mt-2 text-sm leading-6 text-zinc-400">Connect public remote-job feeds for video, design, development and other specialist roles. No key or scraping; Atlas preserves attribution and links back to each original listing, and caches responses to respect each source&apos;s request guidance. Apply on the source site — no contact permission is inferred.</p>
               <p className="mt-2 text-xs text-zinc-500">Source data: Remotive (24h-delayed feed) and Remote OK · attribution + link back required by both sources.</p>
+              <p className="mt-2 text-xs text-zinc-500">Keywords are seeded automatically from your profile offerings and industries. Add your own below only if you want to override them.</p>
+              <input value={jobKeywords} onChange={(event) => setJobKeywords(event.target.value)} placeholder="Optional keyword override, comma separated (e.g. video editor, motion graphics)" className="mt-3 w-full rounded-xl border border-white/10 bg-black/20 px-4 py-3 text-sm text-zinc-100 outline-none placeholder:text-zinc-700 focus:border-white/20" />
             </div>
             <div className="flex shrink-0 flex-col gap-2">
               <button type="button" disabled={adding || loading} onClick={() => void addRemotiveSource()} className="rounded-xl border border-cyan-200/30 px-4 py-3 text-sm font-semibold text-cyan-100 disabled:opacity-40">{adding ? "Connecting…" : "Connect Remotive"}</button>

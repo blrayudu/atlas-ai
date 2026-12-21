@@ -1,120 +1,77 @@
 # Atlas AI Product Specification
 
 ## 1. Product
-Atlas is an AI-powered revenue engine and customer automation platform for small businesses.
 
-The core promise is no longer limited to answering enquiries. Atlas should help businesses **find opportunities, qualify demand, engage prospects, follow up, book appointments, and measure revenue**.
+Atlas is **Universal Business Opportunity Intelligence** for freelancers and businesses. Its core promise is to discover commercial demand, understand buyer requirements, match them to capable providers, and help customers convert qualified opportunities into revenue.
 
-The AI receptionist remains a core product capability, but it is one component of the broader Atlas Revenue Engine.
+Atlas is not initially a job marketplace or bidding platform. It is an intelligence and deal-conversion layer connecting business demand with business supply. The platform supports freelancers, agencies, manufacturers, suppliers, distributors, consultants, startups, and established businesses.
+
+The AI receptionist, conversations, appointments, and follow-up capabilities remain useful modules in the wider Atlas platform; they are not the product's sole identity.
 
 ## 2. Product model
 
-Atlas operates across this lifecycle:
+`Opportunity -> Qualification -> Customer Match -> Delivery -> Customer Follow-up -> Deal Outcome -> Revenue`
 
-`Opportunity -> Lead -> Conversation -> Qualification -> Appointment -> Customer -> Revenue`
+An **opportunity** is a discovered potential demand or commercial signal. A **qualified opportunity** has sufficient source evidence, explicit or otherwise well-supported demand, a relevant requirement, and a usable route for the customer to assess or act on it. A **customer match** explains why a particular freelancer or business can fulfil the requirement.
 
-An **opportunity** is a discovered potential demand signal. A **lead** is an opportunity with enough validated information to enter the business lead lifecycle.
+Expansion announcements and broad market signals remain potential signals until actual buying demand is evidenced. A public contact detail does not imply consent or permission to contact.
 
-## 3. Revenue Engine capabilities
+## 3. Universal opportunity categories
 
-### Discovery
-Atlas can discover opportunities through explicit source adapters and connected data sources. Potential source categories include:
-- customer-provided CSV/CRM data
-- official APIs
-- licensed or partner data providers
-- permitted public web data
-- inbound website activity
-- website forms
-- email
-- WhatsApp
-- future approved channels
+- Active projects and contracts
+- Procurement and tenders
+- Outsourcing and service requirements
+- Supplier and vendor requests
+- Distribution opportunities
+- Business partnerships and joint ventures
+- Business expansion signals
+- Emerging or unmet demand signals
 
-Atlas must never be designed around unrestricted internet scraping or bypassing authentication, CAPTCHAs, access controls, platform restrictions, or terms of service.
+Opportunity classification must be conservative. Ambiguous text remains UNKNOWN rather than being forced into a category.
 
-### Intent and fit
-Every opportunity should receive explainable signals for:
-- product/service relevance
-- geographic fit
-- ideal-customer fit
-- buying intent
-- recency
-- source confidence
-- identity/duplicate confidence
-- contactability or consent state where applicable
+## 4. Customer intelligence profile
 
-High-value opportunities should expose a human-readable explanation for why Atlas selected and scored them.
+A customer profile can represent a freelancer or an organisation. It should capture:
 
-### Qualification
-Atlas should determine whether an opportunity is genuinely useful to the business before treating it as a qualified lead.
+- Customer type and business identity
+- Products, services, and capabilities
+- Industries served and customer segments
+- Service areas and markets, including remote availability
+- Portfolio and proof-of-work references
+- Explicit pricing range and currency, when supplied
+- Capacity and availability
+- Ideal customer and commercial goals
 
-### Engagement
-Atlas can answer questions, provide business information, handle conversations, qualify prospects, and guide them toward the next appropriate action.
+Atlas must never infer currency, geography, capabilities, pricing, or availability from a name, language, or unrelated profile attribute. Missing values remain unknown.
 
-### Follow-up
-Atlas can run policy-controlled follow-up sequences through approved channels. Follow-up must be bounded, auditable, cancellable, rate-limited, and tenant-scoped.
+## 5. Shared opportunity intelligence
 
-Atlas must not silently launch broad unsolicited campaigns.
+The long-term architecture uses a shared, normalized opportunity pool with separate customer-match and delivery records. An opportunity is discovered once, deduplicated centrally, and evaluated against eligible customer profiles. One opportunity may match multiple customers, but each match has its own score, explanation, delivery state, and customer outcome.
 
-### Conversion
-Atlas should support appointment booking, sales-call booking, handoff to humans, and future conversion workflows.
+The shared pool must preserve source provenance, publication time versus capture time, source permissions, freshness, lifecycle state, and contactability. Withdrawn, expired, duplicate, and invalid opportunities must not be presented as active buying demand.
 
-### Revenue attribution
-Atlas should eventually connect opportunities and leads to appointments, customers, and attributable revenue so businesses can evaluate Atlas by business outcome rather than lead count alone.
+## 6. Matching and qualification
 
-## 4. Existing product surfaces
+The matching engine should use explainable evidence across product/service compatibility, requirement and buying intent, budget and commercial fit, geography, timeline and urgency, customer capacity and availability, and buyer identity and evidence quality.
 
-- `/` marketing landing page
-- `/demo` interactive receptionist
-- `/dashboard` owner dashboard
-- `/leads` lead management
-- `/conversations` conversation history
-- `/settings` business and AI settings
-- `/pricing` pricing and plans
-- `/widget` website receptionist widget
+Hard eligibility rules override numerical scores. A high score is a ranking aid, not proof of buyer intent or guaranteed conversion. Every delivered opportunity must show its source, evidence, match explanation, known gaps, and contactability status.
 
-Future surfaces may include:
-- `/opportunities` discovery inbox
-- `/sources` source and connector management
-- `/campaigns` controlled acquisition/follow-up workflows
-- `/revenue` attribution and ROI analytics
+## 7. Credit principle
 
-## 5. Business owner experience
+Discovery and internal analysis do not consume customer credits. Credits are consumed only when a qualifying opportunity is successfully delivered to a customer. Invalid, duplicate, or materially misrepresented deliveries should be eligible for review and credit reversal. Conversion ratios are measured from actual delivery outcomes and are not guaranteed marketing claims.
 
-The owner should be able to understand:
-- what opportunities Atlas discovered
-- why each opportunity matters
-- which opportunities became leads
-- which leads are qualified or hot
-- what Atlas communicated
-- who is ready to book
-- what appointments were created
-- which sources and workflows produce customers
-- how much revenue Atlas influenced
+## 8. Source and privacy policy
 
-## 6. Core lifecycle
+Potential sources include customer-provided data, official public APIs, permitted public feeds, and licensed or partner sources after review. Atlas must not bypass authentication, CAPTCHAs, access controls, source terms, or rate limits. Public availability does not itself grant reuse rights or permission to contact a person.
 
-`DISCOVERED -> REVIEWED -> CONTACTABLE -> ENGAGED -> QUALIFYING -> QUALIFIED -> HOT -> BOOKED -> CONVERTED`
+Contact permission must be independently established where required. Contact details are shown with provenance; outreach remains customer-initiated unless a separately approved, policy-controlled workflow is introduced.
 
-Alternative states include `DUPLICATE`, `INVALID`, `LOST`, and `DO_NOT_CONTACT`.
+## 9. Zero-cost prototype and production principles
 
-The existing lead lifecycle remains valid and should be extended rather than replaced.
+The active prototype must work without paid AI APIs, paid API keys, or paid API calls. Prefer deterministic, explainable algorithms and free official sources with bounded requests. Do not add a paid dependency or hosted service without explicit approval.
 
-## 7. Initial industry example
+The initial customer opportunity profile in the prototype is stored in the current browser only. It is not yet cloud-synced or shared across devices. Production shared-pool persistence and cross-customer matching require a separately reviewed data model and migration; this specification does not silently authorize a production schema change.
 
-The first demo remains a generic small-business receptionist with a preconfigured dental-clinic example. The underlying platform must remain industry-agnostic.
+## 10. Existing product modules and UX
 
-## 8. AI behavior
-
-Production AI runs server-side through provider adapters. The AI must receive business context and explicit policy boundaries.
-
-Autonomous behavior must never override tenant configuration, usage limits, channel permissions, contact policies, or safety/compliance controls.
-
-## 9. Prototype and production principles
-
-The prototype may use deterministic/mock behavior and local repositories. Production capabilities use Supabase and provider adapters already established in the architecture.
-
-No product feature should require a specific LLM vendor, messaging vendor, calendar vendor, or billing vendor at the domain layer.
-
-## 10. UX principle
-
-Atlas should feel like a serious SaaS revenue platform, not a chatbot or developer demo. Discovery, scoring, explanations, conversations, actions, and revenue outcomes should be clear and auditable.
+The existing receptionist, lead, conversation, appointment, source, and revenue modules should be preserved and connected to the broader opportunity lifecycle over time. Atlas should feel like a serious business intelligence product: evidence, matching rationale, delivery, and outcomes must be transparent and auditable.

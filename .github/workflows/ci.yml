@@ -4,7 +4,7 @@ on:
   push:
     branches: [main, foundation/m0]
   pull_request:
-    branches: [main]
+    branches: [main, feature/buyer-contact-intelligence]
 
 jobs:
   build:
@@ -16,23 +16,14 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
       - name: Install dependencies
-        run: npm install
-      - name: CSV parser tests
-        run: npm run test:csv
-      - name: Opportunity intelligence tests
-        run: npm run test:intelligence
-      - name: Discovery normalization tests
-        run: npm run test:discovery-normalization
-      - name: UK procurement source tests
-        run: npm run test:uk-procurement
-      - name: EU TED procurement source tests
-        run: npm run test:ted-procurement
-      - name: Source coverage catalog tests
-        run: npm run test:source-catalog
-      - name: Buyer contact intelligence tests
-        run: npm run test:buyer-contact-intelligence
+        run: npm ci
+      - name: Test
+        run: npm test
       - name: Lint
         run: npm run lint
+      - name: Typecheck
+        run: npm run typecheck
       - name: Build
         run: npm run build

@@ -1,6 +1,6 @@
 # Atlas AI
 
-AI-powered lead conversion and customer automation platform.
+Universal Business Opportunity Intelligence for freelancers and businesses.
 
 ## Project status
 
@@ -12,7 +12,7 @@ AI-powered lead conversion and customer automation platform.
 
 ## Product vision
 
-Atlas helps small businesses turn enquiries into qualified leads, booked appointments, and customers through an AI receptionist and automated follow-up system.
+Atlas discovers commercial opportunities, understands buyer requirements, matches them with capable freelancers and businesses, and helps customers convert qualified opportunities into revenue. It is an intelligence and deal-conversion layer, not a proposal-bidding marketplace.
 
 ## Source of truth
 

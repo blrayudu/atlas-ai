@@ -156,6 +156,57 @@ export default function SourcesPage() {
     }
   }
 
+
+  async function addPublicJobSource(sourceKey: string, name: string, provider: string, description: string, doneMessage: string) {
+    setAdding(true);
+    setMessage(null);
+    try {
+      let source = sources.find((item) => item.sourceKey === sourceKey);
+      if (!source) {
+        const response = await fetch("/api/sources", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sourceKey, name, kind: "PUBLIC_WEB", description, config: { provider } }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? `Unable to connect ${name}.`);
+        source = data.source;
+      }
+      if (!source || typeof source.id !== "string") throw new Error(`The ${name} source response was incomplete.`);
+      if (!source.enabled) {
+        const response = await fetch("/api/sources", {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id: source.id, enabled: true, status: "READY" }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(data.error ?? "Source created but could not be enabled.");
+      }
+      setMessage(doneMessage);
+      await refresh();
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : `Unable to connect ${name}.`);
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  const addRemotiveSource = () => addPublicJobSource(
+    "remotive-remote-jobs",
+    "Remotive · Remote Jobs",
+    "REMOTIVE",
+    "Remotive public remote-job listings (24h-delayed feed). Attribution and link back to Remotive preserved; apply via the original listing.",
+    "Remotive is connected. Request a run from its source card to fetch remote roles. Listings are delayed 24h by Remotive and cached by Atlas.",
+  );
+
+  const addRemoteOkSource = () => addPublicJobSource(
+    "remote-ok-jobs",
+    "Remote OK · Remote Jobs",
+    "REMOTE_OK",
+    "Remote OK public remote-job listings. Attribution and followed link back to Remote OK preserved; apply via the original listing.",
+    "Remote OK is connected. Request a run from its source card to fetch remote roles.",
+  );
+
   async function addCsvSource(file: File | null) {
     if (!file) return;
     setAdding(true);
@@ -297,6 +348,22 @@ export default function SourcesPage() {
               <p className="mt-2 text-xs text-zinc-500">Source data: Publications Office of the European Union · review notice-specific terms and third-party content before reuse.</p>
             </div>
             <button type="button" disabled={adding || loading} onClick={() => void addTedSource()} className="shrink-0 rounded-xl border border-cyan-200/30 px-4 py-3 text-sm font-semibold text-cyan-100 disabled:opacity-40">{adding ? "Connecting…" : "Connect EU TED"}</button>
+          </div>
+        </section>
+
+
+        <section className="mt-4 rounded-3xl border border-cyan-400/15 bg-cyan-400/[0.025] p-6 sm:p-7">
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="max-w-3xl">
+              <p className="text-sm font-medium text-cyan-200">Freelancer-relevant discovery · remote roles</p>
+              <h2 className="mt-2 text-xl font-semibold text-zinc-100">Remotive &amp; Remote OK remote jobs</h2>
+              <p className="mt-2 text-sm leading-6 text-zinc-400">Connect public remote-job feeds for video, design, development and other specialist roles. No key or scraping; Atlas preserves attribution and links back to each original listing, and caches responses to respect each source&apos;s request guidance. Apply on the source site — no contact permission is inferred.</p>
+              <p className="mt-2 text-xs text-zinc-500">Source data: Remotive (24h-delayed feed) and Remote OK · attribution + link back required by both sources.</p>
+            </div>
+            <div className="flex shrink-0 flex-col gap-2">
+              <button type="button" disabled={adding || loading} onClick={() => void addRemotiveSource()} className="rounded-xl border border-cyan-200/30 px-4 py-3 text-sm font-semibold text-cyan-100 disabled:opacity-40">{adding ? "Connecting…" : "Connect Remotive"}</button>
+              <button type="button" disabled={adding || loading} onClick={() => void addRemoteOkSource()} className="rounded-xl border border-cyan-200/30 px-4 py-3 text-sm font-semibold text-cyan-100 disabled:opacity-40">{adding ? "Connecting…" : "Connect Remote OK"}</button>
+            </div>
           </div>
         </section>
 

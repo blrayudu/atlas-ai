@@ -31,3 +31,15 @@ test("distinguishes both live procurement sources from the unconnected consumer 
 test("availability labels are safe for unknown values", () => {
   assert.equal(getSourceAvailabilityLabel("UNRECOGNIZED"), "Unknown");
 });
+
+test("freelancer remote-job sources are live with attribution; arbeitnow deferred", () => {
+  const remotive = SOURCE_CATALOG.find((source) => source.id === "remotive");
+  const remoteOk = SOURCE_CATALOG.find((source) => source.id === "remote-ok");
+  const arbeitnow = SOURCE_CATALOG.find((source) => source.id === "arbeitnow");
+  assert.equal(remotive.availability, "CONNECTED_SOURCE");
+  assert.match(remotive.access, /attribution/i);
+  assert.equal(remoteOk.availability, "CONNECTED_SOURCE");
+  assert.match(remoteOk.access, /attribution/i);
+  assert.equal(arbeitnow.availability, "NOT_CONNECTED");
+  assert.match(arbeitnow.description, /commercial/i);
+});

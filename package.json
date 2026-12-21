@@ -21,11 +21,12 @@
     "test:profiles": "node --test tests/profiles/customer-profile.test.mjs",
     "test:opportunity-taxonomy": "node --test tests/sources/opportunity-taxonomy.test.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/sources/csv-parser.test.mjs tests/sources/opportunity-intelligence.test.mjs tests/sources/normalize-opportunity.test.mjs tests/sources/uk-procurement.test.mjs tests/sources/ted-procurement.test.mjs tests/sources/source-catalog.test.mjs tests/opportunities/contact-intelligence.test.mjs tests/profiles/customer-profile.test.mjs tests/sources/opportunity-taxonomy.test.mjs tests/profiles/profile-record.test.mjs tests/ai/deterministic.test.mjs tests/auth/tenant-guard.test.mjs tests/profiles/profile-request.test.mjs",
+    "test": "node --test tests/sources/csv-parser.test.mjs tests/sources/opportunity-intelligence.test.mjs tests/sources/normalize-opportunity.test.mjs tests/sources/uk-procurement.test.mjs tests/sources/ted-procurement.test.mjs tests/sources/source-catalog.test.mjs tests/opportunities/contact-intelligence.test.mjs tests/profiles/customer-profile.test.mjs tests/sources/opportunity-taxonomy.test.mjs tests/profiles/profile-record.test.mjs tests/ai/deterministic.test.mjs tests/auth/tenant-guard.test.mjs tests/profiles/profile-request.test.mjs tests/sources/remote-jobs.test.mjs",
     "test:profile-record": "node --test tests/profiles/profile-record.test.mjs",
     "test:ai-deterministic": "node --test tests/ai/deterministic.test.mjs",
     "test:tenant-guard": "node --test tests/auth/tenant-guard.test.mjs",
-    "test:profile-request": "node --test tests/profiles/profile-request.test.mjs"
+    "test:profile-request": "node --test tests/profiles/profile-request.test.mjs",
+    "test:remote-jobs": "node --test tests/sources/remote-jobs.test.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",

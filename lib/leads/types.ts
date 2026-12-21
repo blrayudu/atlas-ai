@@ -20,6 +20,13 @@ export type Lead = {
   status: LeadStatus;
   score: number;
   createdAt: string;
+  opportunityId?: string | null;
+  contactRoute?: string | null;
+  contactability?: string;
+  evidence?: unknown[];
+  stageChangedAt?: string | null;
+  followUpAt?: string | null;
+  updatedAt?: string;
 };
 
 export type LeadFilters = {

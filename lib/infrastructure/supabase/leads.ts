@@ -15,9 +15,17 @@ type ProductionLead = {
   notes: string;
   created_at: string;
   updated_at: string;
+  opportunity_id?: string | null;
+  evidence?: unknown[];
+  contact_route?: string | null;
+  contactability?: string;
+  stage_changed_at?: string | null;
+  follow_up_at?: string | null;
 };
 
 const LEAD_COLUMNS =
+  "id, business_id, name, email, phone, source, status, score, service, preferred_time, notes, created_at, updated_at, opportunity_id, evidence, contact_route, contactability, stage_changed_at, follow_up_at";
+const LEGACY_LEAD_COLUMNS =
   "id, business_id, name, email, phone, source, status, score, service, preferred_time, notes, created_at, updated_at";
 
 function toLead(row: ProductionLead): Lead {
@@ -31,6 +39,13 @@ function toLead(row: ProductionLead): Lead {
     status: row.status,
     score: row.score,
     createdAt: row.created_at,
+    opportunityId: row.opportunity_id ?? null,
+    contactRoute: row.contact_route ?? row.email ?? row.phone ?? null,
+    contactability: row.contactability ?? "UNKNOWN",
+    evidence: Array.isArray(row.evidence) ? row.evidence : [],
+    stageChangedAt: row.stage_changed_at ?? null,
+    followUpAt: row.follow_up_at ?? null,
+    updatedAt: row.updated_at,
   };
 }
 
@@ -58,7 +73,16 @@ export async function getProductionLeads(
   }
 
   const { data, error } = await query;
-  if (error) throw error;
+  if (error) {
+    // PR3 columns may not be migrated yet: fall back to legacy columns
+    // rather than breaking the pipeline (honest degraded mode).
+    let legacy = supabase.from("leads").select(LEGACY_LEAD_COLUMNS)
+      .eq("business_id", businessId).order("updated_at", { ascending: false });
+    if (filters.status && filters.status !== "ALL") legacy = legacy.eq("status", filters.status);
+    const retry = await legacy;
+    if (retry.error) throw error;
+    return (retry.data as ProductionLead[]).map(toLead);
+  }
   return (data as ProductionLead[]).map(toLead);
 }
 

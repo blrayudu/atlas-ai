@@ -5,6 +5,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-DNS-Prefetch-Control", value: "on" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  { key: "X-Frame-Options", value: "DENY" },
+  { key: "Content-Security-Policy", value: "frame-ancestors 'none'; base-uri 'self'; form-action 'self'" },
 ];
 
 const nextConfig: NextConfig = {
@@ -19,7 +21,14 @@ const nextConfig: NextConfig = {
       });
     }
 
-    return [{ source: "/(.*)", headers }];
+    return [
+      { source: "/(.*)", headers },
+      // The embeddable receptionist widget must remain frameable by customer sites.
+      { source: "/widget", headers: [
+        { key: "X-Frame-Options", value: "ALLOWALL" },
+        { key: "Content-Security-Policy", value: "frame-ancestors *; base-uri 'self'; form-action 'self'" },
+      ] },
+    ];
   },
 };
 

@@ -142,3 +142,40 @@ test("rate-limit responses surface honest errors without retry", async () => {
   assert.equal(calls, 1);
   clearRemoteJobsCache();
 });
+
+test("shared persisted cache prevents refetch across instances", async () => {
+  clearRemoteJobsCache();
+  const store = new Map();
+  const sharedCache = {
+    get: async (key) => store.get(key) ?? null,
+    set: async (key, entry) => { store.set(key, entry); },
+  };
+  const now = new Date("2026-12-21T00:00:00.000Z");
+  const calls = { count: 0 };
+  await discoverRemotiveJobs({ now, fetchImpl: mockFetch(remotivePayload, calls), sharedCache });
+  assert.equal(calls.count, 1);
+  assert.ok(store.has("remotive"));
+  // Simulate a fresh serverless instance: empty memory, same shared store.
+  clearRemoteJobsCache();
+  const results = await discoverRemotiveJobs({
+    now: new Date(now.getTime() + 60 * 60 * 1000),
+    fetchImpl: mockFetch(remotivePayload, calls),
+    sharedCache,
+  });
+  assert.equal(calls.count, 1);
+  assert.equal(results.length, 1);
+  clearRemoteJobsCache();
+});
+
+test("unavailable shared cache falls back instead of failing the run", async () => {
+  clearRemoteJobsCache();
+  const sharedCache = {
+    get: async () => { throw new Error("relation does not exist"); },
+    set: async () => { throw new Error("relation does not exist"); },
+  };
+  const calls = { count: 0 };
+  const results = await discoverRemotiveJobs({ fetchImpl: mockFetch(remotivePayload, calls), sharedCache });
+  assert.equal(results.length, 1);
+  assert.equal(calls.count, 1);
+  clearRemoteJobsCache();
+});

@@ -23,7 +23,7 @@ function sanitizeConfig(kind: SourceKind, input: unknown) {
     if (!["UK_FIND_TENDER", "EU_TED", "REMOTIVE", "REMOTE_OK"].includes(provider)) return {};
     const lookbackDays = typeof value.lookbackDays === "number" && Number.isInteger(value.lookbackDays) ? Math.min(30, Math.max(1, value.lookbackDays)) : 7;
     const cleanList = (input: unknown, max: number, length: number) => Array.isArray(input) ? input.slice(0, max).flatMap((item) => typeof item === "string" && item.trim() ? [item.trim().slice(0, length)] : []) : [];
-    return { provider, lookbackDays, keywords: cleanList(value.keywords, 10, 60), cpvPrefixes: cleanList(value.cpvPrefixes, 10, 8) };
+    return { provider, lookbackDays, keywords: cleanList(value.keywords, 10, 60), cpvPrefixes: cleanList(value.cpvPrefixes, 10, 8), useProfileKeywords: value.useProfileKeywords !== false };
   }
   if (kind !== "API") return {};
   const provider = typeof value.provider === "string" ? value.provider.trim().toUpperCase() : "";

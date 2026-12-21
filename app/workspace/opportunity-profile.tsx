@@ -17,12 +17,42 @@ export function OpportunityProfile({ businessId }: { businessId: string }) {
   const [ready, setReady] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [saving, setSaving] = useState(false);
+  // "server" once the Supabase-backed profile loads/saves; "browser" when we
+  // honestly fall back to localStorage (no env, migration not applied, offline).
+  const [storageSource, setStorageSource] = useState<"server" | "browser">("browser");
 
   useEffect(() => {
-    // localStorage is only available after mount; load the saved profile once hydrated.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setProfile(getCustomerProfile(businessId));
-    setReady(true);
+    let cancelled = false;
+    (async () => {
+      try {
+        const response = await fetch("/api/workspace/profile", { cache: "no-store" });
+        if (response.ok) {
+          const data = (await response.json()) as { profile?: CustomerProfile; stored?: boolean };
+          if (!cancelled && data.profile) {
+            if (data.stored) {
+              setProfile(normalizeCustomerProfile(data.profile, businessId));
+              setStorageSource("server");
+            } else {
+              // Nothing synced yet: keep any browser copy visible so existing
+              // prototype data is not lost; next save will sync it.
+              setProfile(getCustomerProfile(businessId));
+            }
+            setReady(true);
+            return;
+          }
+        }
+      } catch {
+        // Network failure: fall through to browser storage.
+      }
+      if (!cancelled) {
+        setProfile(getCustomerProfile(businessId));
+        setReady(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, [businessId]);
 
   const update = (key: keyof CustomerProfile, value: string | string[] | CustomerType) => {
@@ -43,17 +73,49 @@ export function OpportunityProfile({ businessId }: { businessId: string }) {
     }, businessId));
   };
 
-  const save = (event: React.FormEvent<HTMLFormElement>) => {
+  const save = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    setSaving(true);
+    setError("");
+    setMessage("");
+    try {
+      const response = await fetch("/api/workspace/profile", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ profile }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | { profile?: CustomerProfile; error?: string }
+        | null;
+      if (response.ok && data?.profile) {
+        setProfile(normalizeCustomerProfile(data.profile, businessId));
+        setStorageSource("server");
+        // Keep a browser copy as an offline cache of the synced profile.
+        saveCustomerProfile(businessId, data.profile);
+        setMessage("Opportunity profile saved to your workspace.");
+        return;
+      }
+      if (response.status === 400) {
+        setError(data?.error || "Please check the profile details and try again.");
+        return;
+      }
+      // 401/503/etc: server storage unavailable — fall back honestly below.
+    } catch {
+      // Offline: fall back to browser storage below.
+    } finally {
+      setSaving(false);
+    }
+
     const result = saveCustomerProfile(businessId, profile);
     if (!result.profile) {
       setError(result.errors.join(" "));
-      setMessage("");
       return;
     }
     setProfile(result.profile);
-    setError("");
-    setMessage("Opportunity profile saved in this browser.");
+    setStorageSource("browser");
+    setMessage(
+      "Saved in this browser only — workspace sync is not available yet, so this profile is not yet shared across devices.",
+    );
   };
 
   const completeness = getProfileCompleteness(profile);
@@ -120,9 +182,11 @@ export function OpportunityProfile({ businessId }: { businessId: string }) {
 
           <div className="flex flex-col gap-3 border-t border-white/10 pt-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="max-w-xl text-xs leading-5 text-amber-200/70">
-              Prototype storage: this opportunity profile is saved only in this browser on this device. Cloud sync and multi-user business profiles are not enabled yet.
+              {storageSource === "server"
+                ? "This profile is saved to your workspace and protected by tenant isolation."
+                : "Browser storage: this profile is currently saved only in this browser on this device. It will sync to your workspace once profile storage is enabled."}
             </p>
-            <button type="submit" className="shrink-0 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200">Save opportunity profile</button>
+            <button type="submit" disabled={saving} className="shrink-0 rounded-xl bg-white px-6 py-3 text-sm font-semibold text-zinc-950 transition hover:bg-zinc-200 disabled:opacity-60">{saving ? "Saving…" : "Save opportunity profile"}</button>
           </div>
         </form>
       )}

@@ -1,21 +1,15 @@
-import { runReceptionist } from "@/lib/demo/engine";
 import type { BusinessSettings } from "@/lib/settings/types";
-import { getAIProvider } from "@/lib/ai/provider";
+import { getAIProvider, getDeterministicProvider } from "@/lib/ai/provider";
 import type { AIMessage, AIReceptionistInput, AIReceptionistResult } from "@/lib/ai/types";
-
-const provider = getAIProvider();
 
 export async function generateReceptionistResponse(input: AIReceptionistInput): Promise<AIReceptionistResult> {
   try {
-    return await provider.generateReceptionistResponse(input);
+    return await getAIProvider().generateReceptionistResponse(input);
   } catch {
-    const fallback = runReceptionist({ message: input.message, lead: input.lead });
-    return {
-      reply: fallback.reply,
-      lead: fallback.lead,
-      provider: "deterministic-fallback",
-      usedFallback: true,
-    };
+    // Optional provider failed (e.g. Gemini quota/network): fall back to the
+    // deterministic engine so the receptionist keeps working at zero cost.
+    const fallback = await getDeterministicProvider().generateReceptionistResponse(input);
+    return { ...fallback, provider: "deterministic-fallback", usedFallback: true };
   }
 }
 

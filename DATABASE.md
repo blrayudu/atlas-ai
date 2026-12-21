@@ -140,6 +140,17 @@ per instance. RLS enabled with no anon/authenticated policies — service
 role (discovery worker) only. Until applied, adapters fall back to their
 in-memory cache.
 
+### `202612210003_lead_pipeline_outreach.sql` — lead pipeline + outreach (PR3)
+`leads` gains `opportunity_id` (unique per business where set — conversion
+dedupe), `evidence` jsonb, `contact_route`, `contactability`,
+`stage_changed_at`, `follow_up_at`. New `lead_stage_events` (stage history
+with timestamps) and `outreach_drafts` (tone/channel/subject/body,
+DRAFT/APPROVED/ARCHIVED, `approved_at`) — both RLS owner policies via
+`is_business_owner`. `convert_opportunity_to_lead` now preserves evidence
+and contact route and records the initial stage event. Outreach drafts are
+approval-gated and never auto-sent. Until applied, leads list falls back to
+legacy columns and outreach APIs return honest 503.
+
 ## Rules for schema changes
 
 - Migrations are additive and ordered; never edit an applied migration.

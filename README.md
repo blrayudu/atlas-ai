@@ -112,3 +112,14 @@ The Opportunity Inbox now shows contact routes already present in an opportunity
 This is a transparent first contact-intelligence layer, not an automated contact finder. UK Find a Tender and EU TED records currently provide buyer identity and notice links, not guaranteed direct email/phone details. No paid APIs, new dependencies, database migrations, or deployment are introduced.
 
 Run `npm run test:buyer-contact-intelligence` for provenance, safe-link, direct-channel, and unknown-permission checks.
+
+## Freelancer remote-job discovery (PR2 slice 1)
+
+Two permitted, zero-cost public job sources are connected for freelancer-relevant remote roles:
+
+- **Remotive** (`REMOTIVE`): public API, no key. Listings are delayed 24 hours by Remotive; Atlas caches responses for 6 hours to respect Remotive's guidance of at most ~4 requests/day. Every opportunity names Remotive as the source and links back to the original Remotive listing. Jobs must not be resubmitted to third-party job sites.
+- **Remote OK** (`REMOTE_OK`): public API, no key. Atlas caches responses for 1 hour. Every opportunity names Remote OK as the source and links back to the original Remote OK listing (followed link, per Remote OK's terms); the Remote OK logo is not used.
+
+Both adapters accept optional `keywords` in the source config to filter roles (for example `video editor`, `motion`, `designer`), preserve the source URL as evidence, dedupe by source reference, and leave contactability `UNKNOWN` — applying happens on the source site. Scores come from the existing deterministic opportunity-intelligence normalization.
+
+**Arbeitnow was evaluated and deferred**: its documentation states commercial use requires contacting Arbeitnow to agree a fee, so it is catalogued as not connected rather than fetched.

@@ -1,6 +1,7 @@
 import type { DiscoverySource } from "@/lib/sources/types";
 import { buildFindTenderQuery, isSafeFindTenderNextUrl, parseFindTenderReleases } from "@/lib/sources/uk-procurement.mjs";
 import { discoverTedNotices } from "@/lib/sources/ted-procurement.mjs";
+import { discoverRemoteOkJobs, discoverRemotiveJobs } from "@/lib/sources/remote-jobs.mjs";
 
 export type DiscoveryAdapterOpportunity = {
   sourceReference: string;
@@ -164,10 +165,28 @@ export const tedDiscoveryAdapter: DiscoveryAdapter = {
   },
 };
 
+export const remotiveDiscoveryAdapter: DiscoveryAdapter = {
+  kind: "PUBLIC_WEB",
+  async discover(source) {
+    const keywords = Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [];
+    return discoverRemotiveJobs({ filters: { keywords } }) as Promise<DiscoveryAdapterOpportunity[]>;
+  },
+};
+
+export const remoteOkDiscoveryAdapter: DiscoveryAdapter = {
+  kind: "PUBLIC_WEB",
+  async discover(source) {
+    const keywords = Array.isArray(source.config.keywords) ? source.config.keywords as string[] : [];
+    return discoverRemoteOkJobs({ filters: { keywords } }) as Promise<DiscoveryAdapterOpportunity[]>;
+  },
+};
+
 export function getDiscoveryAdapter(source: DiscoverySource): DiscoveryAdapter | null {
   if (source.kind === "MOCK") return mockDiscoveryAdapter;
   if (source.kind === "CSV") return csvDiscoveryAdapter;
   if (source.kind === "PUBLIC_WEB" && source.config.provider === "UK_FIND_TENDER") return findTenderDiscoveryAdapter;
   if (source.kind === "PUBLIC_WEB" && source.config.provider === "EU_TED") return tedDiscoveryAdapter;
+  if (source.kind === "PUBLIC_WEB" && source.config.provider === "REMOTIVE") return remotiveDiscoveryAdapter;
+  if (source.kind === "PUBLIC_WEB" && source.config.provider === "REMOTE_OK") return remoteOkDiscoveryAdapter;
   return null;
 }

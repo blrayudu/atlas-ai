@@ -2,6 +2,18 @@ import Link from "next/link";
 
 import { getAuthenticatedUser, getCurrentBusiness } from "@/lib/auth/tenant";
 import { listProductionSources } from "@/lib/infrastructure/supabase/sources";
+import { getProfileCompleteness } from "@/lib/profiles/customer-profile.mjs";
+import { buildOnboardingProfile } from "@/lib/profiles/profile-request.mjs";
+import {
+  ProfileStorageUnavailableError,
+  getCustomerProfileForBusiness,
+  upsertCustomerProfileForBusiness,
+} from "@/lib/profiles/server-repository";
+import { hasSupabaseEnv } from "@/lib/supabase/env";
+import { OpportunityProfile } from "../workspace/opportunity-profile";
+
+// Per-user page (auth + tenant profile): never prerender.
+export const dynamic = "force-dynamic";
 
 export default async function OnboardingPage() {
   const user = await getAuthenticatedUser();
@@ -33,6 +45,31 @@ export default async function OnboardingPage() {
     );
   }
 
+  // Ensure the workspace ends onboarding with a persisted customer profile:
+  // create the initial row (seeded only with known workspace facts) if none
+  // exists yet. If profile storage is unavailable (no Supabase env or the
+  // customer_profiles migration is not applied), say so honestly and let the
+  // editor below fall back to labelled browser storage.
+  let profileStored = false;
+  let profileCompleteness = 0;
+  let profileStorageAvailable = hasSupabaseEnv();
+  if (profileStorageAvailable) {
+    try {
+      let profile = await getCustomerProfileForBusiness(business.id);
+      if (!profile) {
+        profile = await upsertCustomerProfileForBusiness(
+          business.id,
+          buildOnboardingProfile(business),
+        );
+      }
+      profileStored = true;
+      profileCompleteness = getProfileCompleteness(profile).percentage;
+    } catch (error) {
+      if (!(error instanceof ProfileStorageUnavailableError)) throw error;
+      profileStorageAvailable = false;
+    }
+  }
+
   const sources = await listProductionSources(business.id);
   const hasSource = sources.length > 0;
   const hasEnabledSource = sources.some((source) => source.enabled && source.status === "READY");
@@ -40,11 +77,13 @@ export default async function OnboardingPage() {
   const steps = [
     {
       number: "01",
-      title: "Configure your workspace",
-      detail: `${business.business_name} is connected to your Atlas account. Confirm the business profile before connecting sources.`,
-      status: "Complete",
-      href: "/workspace",
-      action: "Review workspace",
+      title: "Tell Atlas what you can deliver",
+      detail: profileStored
+        ? `Your opportunity profile is saved to this workspace (${profileCompleteness}% complete). Add your offerings, service areas and ideal customer below so Atlas can match opportunities to you.`
+        : "Profile storage is not available yet, so your opportunity profile will be saved in this browser only until workspace sync is enabled. Complete it below either way.",
+      status: profileStored && profileCompleteness >= 50 ? "Complete" : "Current",
+      href: "#opportunity-profile",
+      action: "Complete profile",
     },
     {
       number: "02",
@@ -75,7 +114,7 @@ export default async function OnboardingPage() {
           <div>
             <p className="text-xs font-medium uppercase tracking-[0.2em] text-zinc-600">Atlas AI · onboarding</p>
             <h1 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome to {business.business_name}</h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Your Atlas workspace is ready. Follow these three steps to move from account creation into the production revenue engine.</p>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-400">Your Atlas workspace is ready. Complete your opportunity profile, connect a source, then open your command center.</p>
           </div>
           <Link href="/" className="hidden text-sm text-zinc-500 hover:text-zinc-200 sm:block">Atlas AI</Link>
         </header>
@@ -104,6 +143,15 @@ export default async function OnboardingPage() {
             <Link href="/sources" className="mt-7 inline-flex w-full items-center justify-center rounded-xl border border-white/10 px-5 py-3 text-sm font-semibold text-zinc-300 hover:bg-white/[0.04]">Manage source connections →</Link>
           </div>
         </section>
+
+        <div id="opportunity-profile" className="mt-5 scroll-mt-6">
+          {!profileStorageAvailable && (
+            <p className="mb-3 rounded-2xl border border-amber-400/20 bg-amber-400/[0.04] px-4 py-3 text-sm text-amber-200" role="status">
+              Workspace profile storage is not available yet — anything you save below stays in this browser only and is not yet shared across devices.
+            </p>
+          )}
+          <OpportunityProfile businessId={business.id} />
+        </div>
 
         <section className="mt-5 grid gap-3 md:grid-cols-3">
           {steps.map((step) => (

@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hasSupabaseEnv } from "@/lib/supabase/env";
+import { resolveTenantBusiness } from "./tenant-guard.mjs";
 
 export type TenantBusiness = {
   id: string;
@@ -40,7 +41,12 @@ export async function getCurrentBusiness(): Promise<TenantBusiness | null> {
     .maybeSingle();
 
   if (error) throw new Error("Unable to load the current business.");
-  return data as TenantBusiness | null;
+  // Defence-in-depth on top of the owner-scoped query + RLS: never treat a
+  // row owned by someone else as the current tenant.
+  return resolveTenantBusiness(
+    data ? [data as TenantBusiness] : [],
+    user.id,
+  ) as TenantBusiness | null;
 }
 
 export async function requireAuthenticatedUser() {

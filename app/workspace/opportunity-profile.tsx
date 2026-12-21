@@ -31,8 +31,19 @@ export function OpportunityProfile({ businessId }: { businessId: string }) {
           const data = (await response.json()) as { profile?: CustomerProfile; stored?: boolean };
           if (!cancelled && data.profile) {
             if (data.stored) {
-              setProfile(normalizeCustomerProfile(data.profile, businessId));
-              setStorageSource("server");
+              const serverProfile = normalizeCustomerProfile(data.profile, businessId);
+              const browserProfile = getCustomerProfile(businessId);
+              // Onboarding may have created an initial (near-empty) synced
+              // profile; never hide a richer unsynced browser copy behind it.
+              if (
+                getProfileCompleteness(browserProfile).completed >
+                getProfileCompleteness(serverProfile).completed
+              ) {
+                setProfile(browserProfile);
+              } else {
+                setProfile(serverProfile);
+                setStorageSource("server");
+              }
             } else {
               // Nothing synced yet: keep any browser copy visible so existing
               // prototype data is not lost; next save will sync it.

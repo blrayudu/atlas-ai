@@ -1,11 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentBusiness } from "@/lib/auth/tenant";
-import {
-  createEmptyCustomerProfile,
-  normalizeCustomerProfile,
-  validateCustomerProfile,
-} from "@/lib/profiles/customer-profile.mjs";
+import { createEmptyCustomerProfile } from "@/lib/profiles/customer-profile.mjs";
+import { parseProfileRequestBody } from "@/lib/profiles/profile-request.mjs";
 import {
   ProfileStorageUnavailableError,
   getCustomerProfileForBusiness,
@@ -62,23 +59,10 @@ export async function PUT(request: Request) {
   } catch {
     return NextResponse.json({ error: "Invalid JSON body" }, { status: 400 });
   }
-  if (!body || typeof body !== "object") {
-    return NextResponse.json({ error: "Request body must be an object" }, { status: 400 });
-  }
-
-  const input = (body as { profile?: unknown }).profile ?? body;
-  if (!input || typeof input !== "object") {
-    return NextResponse.json({ error: "Profile must be an object" }, { status: 400 });
-  }
-
-  const profile = normalizeCustomerProfile(
-    input as Parameters<typeof normalizeCustomerProfile>[0],
-    business.id,
-  );
-  const validation = validateCustomerProfile(profile);
-  if (!validation.valid) {
+  const { profile, errors } = parseProfileRequestBody(body, business.id);
+  if (!profile) {
     return NextResponse.json(
-      { error: validation.errors.join(" "), errors: validation.errors },
+      { error: errors.join(" "), errors },
       { status: 400 },
     );
   }

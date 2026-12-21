@@ -6,6 +6,7 @@ import type { Lead, LeadStatus } from "@/lib/leads/types";
 import type { Opportunity, OpportunityStatus } from "@/lib/opportunities/types";
 import type { RevenueEvent } from "@/lib/revenue/types";
 import type { SourcePerformance } from "@/lib/sources/performance";
+import { aggregateDashboard } from "@/lib/dashboard/metrics.mjs";
 
 const OPPORTUNITY_STATUSES: OpportunityStatus[] = [
   "DISCOVERED",
@@ -70,10 +71,12 @@ type ProductionData = {
   leads: Lead[];
   revenueEvents: RevenueEvent[];
   sources: SourcePerformance[];
+  drafts: Array<{ status: string }>;
+  draftsAvailable: boolean;
 };
 
 export default function DashboardPage() {
-  const [data, setData] = useState<ProductionData>({ opportunities: [], leads: [], revenueEvents: [], sources: [] });
+  const [data, setData] = useState<ProductionData>({ opportunities: [], leads: [], revenueEvents: [], sources: [], drafts: [], draftsAvailable: true });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -84,16 +87,19 @@ export default function DashboardPage() {
         fetch("/api/leads", { cache: "no-store" }),
         fetch("/api/revenue/events", { cache: "no-store" }),
         fetch("/api/sources/performance", { cache: "no-store" }),
+        fetch("/api/outreach", { cache: "no-store" }),
       ])
-        .then(async ([opportunitiesResponse, leadsResponse, revenueResponse, sourcesResponse]) => {
+        .then(async ([opportunitiesResponse, leadsResponse, revenueResponse, sourcesResponse, draftsResponse]) => {
           const responses = [opportunitiesResponse, leadsResponse, revenueResponse, sourcesResponse];
-          const payloads = await Promise.all(responses.map((response) => response.json()));
+          const payloads = await Promise.all([...responses, draftsResponse].map((response) => response.json().catch(() => ({}))));
           if (responses.some((response) => !response.ok)) throw new Error("Unable to load the production command center.");
           setData({
             opportunities: payloads[0].opportunities ?? [],
             leads: payloads[1].leads ?? [],
             revenueEvents: payloads[2].events ?? [],
             sources: payloads[3].sources ?? [],
+            drafts: payloads[4].drafts ?? [],
+            draftsAvailable: draftsResponse.ok,
           });
         })
         .catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load the production command center."))
@@ -103,7 +109,8 @@ export default function DashboardPage() {
     return () => window.clearTimeout(timer);
   }, []);
 
-  const metrics = useMemo(() => buildMetrics(data), [data]);
+  const agg = useMemo(() => aggregateDashboard({ opportunities: data.opportunities, leads: data.leads, drafts: data.drafts, revenueEvents: data.revenueEvents }), [data]);
+  const metrics = useMemo(() => buildMetrics(data, agg), [data, agg]);
   const maxStatusCount = Math.max(1, ...OPPORTUNITY_STATUSES.map((status) => metrics.statusCounts[status]));
   const currency = data.sources[0]?.currency ?? data.revenueEvents.find((event) => event.currency)?.currency ?? "INR";
   const setupComplete = data.sources.some((source) => source.enabled && source.status === "READY");
@@ -125,7 +132,7 @@ export default function DashboardPage() {
             <NavItem href="/revenue" label="Revenue" />
           </nav>
           <div className="mt-8 border-t border-white/10 pt-6">
-            <p className="px-2 text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-700">Workspace</p>
+            <p className="px-2 text-[10px] font-medium uppercase tracking-[0.18em] text-zinc-400">Workspace</p>
             <div className="mt-2 space-y-1">
               <NavItem href="/sources" label="Sources" />
               <NavItem href="/workspace" label="Business setup" />
@@ -164,7 +171,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
                 <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-5">
-                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-600">Engine snapshot</p>
+                  <p className="text-xs font-medium uppercase tracking-[0.16em] text-zinc-400">Engine snapshot</p>
                   <div className="mt-5 grid grid-cols-2 gap-3">
                     <Signal label="Sources" value={String(data.sources.length)} />
                     <Signal label="Opportunities" value={String(data.opportunities.length)} />
@@ -174,12 +181,30 @@ export default function DashboardPage() {
                 </div>
               </section>
 
-              <section aria-label="Revenue metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+              <section aria-label="Revenue metrics" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
                 <MetricCard label="Opportunities" value={metrics.opportunities} detail="Production records" />
                 <MetricCard label="Qualified" value={metrics.qualified} detail={`${metrics.qualificationRate}% of opportunities`} />
                 <MetricCard label="Converted" value={metrics.converted} detail={`${metrics.conversionRate}% of qualified`} emphasis />
                 <MetricCard label="Customers" value={metrics.customers} detail="From production outcomes" />
                 <MetricCard label="Net revenue" value={money(metrics.netRevenue, currency)} detail="Attributed production revenue" />
+                <MetricCard label="Follow-ups due" value={agg.followUpsDueCount} detail={agg.followUpsDueCount ? "Leads waiting on you now" : "Nothing due right now"} emphasis={agg.followUpsDueCount > 0} />
+                <MetricCard label="Outreach drafts approved" value={data.draftsAvailable ? agg.draftsApproved : "—"} detail={data.draftsAvailable ? `${agg.draftsPending} awaiting your approval · never auto-sent` : "Outreach storage not available yet"} />
+              </section>
+
+              <section aria-label="Follow-ups due" className="mt-5 rounded-3xl border border-white/10 bg-white/[0.025] p-5 sm:p-7">
+                <div className="flex items-start justify-between gap-4">
+                  <div><p className="text-sm text-zinc-400">Follow-ups</p><h2 className="mt-1 text-xl font-semibold">Due now{agg.followUpsDueCount ? ` (${agg.followUpsDueCount})` : ""}</h2></div>
+                  <Link href="/leads" className="text-sm font-semibold text-zinc-300 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 rounded">Open leads →</Link>
+                </div>
+                <div className="mt-5 space-y-3">
+                  {agg.followUpsDue.length ? agg.followUpsDue.slice(0, 8).map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-black/10 p-4">
+                      <span className="font-medium text-zinc-200">{item.name}</span>
+                      <span className="text-xs text-zinc-400">{LEAD_STATUS_LABELS[item.status as LeadStatus] ?? item.status} · due {new Date(item.followUpAt).toLocaleString()}</span>
+                    </div>
+                  )) : <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-400">No follow-ups due. Set a follow-up date on a lead and it will surface here when due.</p>}
+                  {agg.upcomingFollowUps.length ? <p className="text-xs text-zinc-400">Upcoming: {agg.upcomingFollowUps.map((item) => `${item.name} (${new Date(item.followUpAt).toLocaleDateString()})`).join(" · ")}</p> : null}
+                </div>
               </section>
 
               <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.025] p-5 sm:p-7">
@@ -210,7 +235,7 @@ export default function DashboardPage() {
                   <p className="text-sm text-zinc-500">Priority queue</p>
                   <h2 className="mt-1 text-xl font-semibold">Highest-value opportunities</h2>
                   <div className="mt-5 space-y-3">
-                    {metrics.priority.length ? metrics.priority.map((opportunity) => <div key={opportunity.id} className="rounded-2xl border border-white/[0.07] bg-black/10 p-4"><div className="flex items-center justify-between gap-3"><span className="font-medium text-zinc-200">{opportunity.name || "Unnamed opportunity"}</span><span className="text-xs text-orange-300">Score {opportunity.score}</span></div><p className="mt-1 line-clamp-2 text-xs text-zinc-500">{opportunity.summary}</p><p className="mt-2 text-[11px] text-zinc-700">{STATUS_LABELS[opportunity.status]} · {opportunity.source.name}</p></div>) : <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-600">No active production opportunities yet.</p>}
+                    {metrics.priority.length ? metrics.priority.map((opportunity) => <div key={opportunity.id} className="rounded-2xl border border-white/[0.07] bg-black/10 p-4"><div className="flex items-center justify-between gap-3"><span className="font-medium text-zinc-200">{opportunity.name || "Unnamed opportunity"}</span><span className="text-xs text-orange-300">Score {opportunity.score}</span></div><p className="mt-1 line-clamp-2 text-xs text-zinc-500">{opportunity.summary}</p><p className="mt-2 text-[11px] text-zinc-400">{STATUS_LABELS[opportunity.status]} · {opportunity.source.name}</p></div>) : <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-400">No active production opportunities yet.</p>}
                   </div>
                   <Link href="/opportunities" className="mt-5 inline-flex text-sm font-semibold text-zinc-300 hover:text-white">Review opportunity inbox →</Link>
                 </div>
@@ -223,16 +248,16 @@ export default function DashboardPage() {
                 </div>
                 <div className="rounded-3xl border border-white/10 bg-white/[0.025] p-5 sm:p-7">
                   <div className="flex items-start justify-between gap-4"><div><p className="text-sm text-zinc-500">Revenue activity</p><h2 className="mt-1 text-xl font-semibold">Recent production outcomes</h2></div><Link href="/revenue" className="text-sm font-semibold text-zinc-400 hover:text-white">Open revenue →</Link></div>
-                  <div className="mt-6 space-y-4">{metrics.recentRevenue.length ? metrics.recentRevenue.map((event) => <ActivityRow key={event.id} title={event.type.replaceAll("_", " ")} detail={`${money(event.amount ?? 0, event.currency ?? currency)} · ${new Date(event.occurredAt).toLocaleString()}`} />) : <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-600">No revenue outcomes recorded yet.</p>}</div>
+                  <div className="mt-6 space-y-4">{metrics.recentRevenue.length ? metrics.recentRevenue.map((event) => <ActivityRow key={event.id} title={event.type.replaceAll("_", " ")} detail={`${money(event.amount ?? 0, event.currency ?? currency)} · ${new Date(event.occurredAt).toLocaleString()}`} />) : <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-400">No revenue outcomes recorded yet.</p>}</div>
                 </div>
               </section>
 
               <section className="mt-5 rounded-3xl border border-white/10 bg-white/[0.025] p-5 sm:p-7">
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between"><div><p className="text-sm text-zinc-500">Source performance</p><h2 className="mt-1 text-xl font-semibold">Which sources are creating value?</h2></div><div className="flex gap-4"><Link href="/sources/recommendations" className="text-sm font-semibold text-zinc-400 hover:text-white">Recommendations →</Link><Link href="/sources/funnel" className="text-sm font-semibold text-zinc-400 hover:text-white">Funnel →</Link></div></div>
-                <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.sources.slice(0, 6).map((source) => <div key={source.sourceId} className="rounded-2xl border border-white/[0.07] bg-black/10 p-4"><div className="flex items-center justify-between gap-3"><span className="font-medium text-zinc-200">{source.sourceName}</span><span className="text-xs text-zinc-600">{source.acceptanceRate}% accepted</span></div><p className="mt-2 text-xs text-zinc-500">{source.accepted} accepted · {source.qualified} qualified · {source.converted} converted</p><p className="mt-3 text-sm font-semibold text-zinc-200">{money(source.netRevenue, source.currency)}</p></div>)}{!data.sources.length ? <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-600">No production sources configured yet.</p> : null}</div>
+                <div className="mt-6 grid gap-3 md:grid-cols-2 xl:grid-cols-3">{data.sources.slice(0, 6).map((source) => <div key={source.sourceId} className="rounded-2xl border border-white/[0.07] bg-black/10 p-4"><div className="flex items-center justify-between gap-3"><span className="font-medium text-zinc-200">{source.sourceName}</span><span className="text-xs text-zinc-400">{source.acceptanceRate}% accepted</span></div><p className="mt-2 text-xs text-zinc-500">{source.accepted} accepted · {source.qualified} qualified · {source.converted} converted</p><p className="mt-3 text-sm font-semibold text-zinc-200">{money(source.netRevenue, source.currency)}</p></div>)}{!data.sources.length ? <p className="rounded-2xl border border-dashed border-white/10 p-6 text-sm text-zinc-400">No production sources configured yet.</p> : null}</div>
               </section>
 
-              <footer className="mt-8 border-t border-white/10 py-6 text-xs text-zinc-600"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span>Atlas AI · production command center</span><div className="flex flex-wrap gap-4"><Link href="/sources" className="hover:text-zinc-300">Sources</Link><Link href="/conversations" className="hover:text-zinc-300">Conversations</Link><Link href="/appointments" className="hover:text-zinc-300">Appointments</Link><Link href="/revenue/lifecycle" className="hover:text-zinc-300">Lifecycle</Link></div></div></footer>
+              <footer className="mt-8 border-t border-white/10 py-6 text-xs text-zinc-400"><div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"><span>Atlas AI · production command center</span><div className="flex flex-wrap gap-4"><Link href="/sources" className="hover:text-zinc-300">Sources</Link><Link href="/conversations" className="hover:text-zinc-300">Conversations</Link><Link href="/appointments" className="hover:text-zinc-300">Appointments</Link><Link href="/revenue/lifecycle" className="hover:text-zinc-300">Lifecycle</Link></div></div></footer>
             </>
           )}
         </div>
@@ -241,19 +266,14 @@ export default function DashboardPage() {
   );
 }
 
-function buildMetrics(data: ProductionData) {
+function buildMetrics(data: ProductionData, agg: ReturnType<typeof aggregateDashboard>) {
   const statusCounts = Object.fromEntries(OPPORTUNITY_STATUSES.map((status) => [status, 0])) as Record<OpportunityStatus, number>;
   for (const opportunity of data.opportunities) statusCounts[opportunity.status] += 1;
 
   const leadStatusCounts = Object.fromEntries(Object.keys(LEAD_STATUS_LABELS).map((status) => [status, 0])) as Record<LeadStatus, number>;
   for (const lead of data.leads) leadStatusCounts[lead.status] += 1;
 
-  const qualified = statusCounts.QUALIFIED + statusCounts.HOT + statusCounts.BOOKED + statusCounts.CONVERTED;
-  const converted = statusCounts.CONVERTED;
-  const netRevenue = data.revenueEvents.reduce((total, event) => total + (event.type === "REFUND" ? -(event.amount ?? 0) : event.amount ?? 0), 0);
-  const customers = new Set(data.revenueEvents.filter((event) => event.type === "CUSTOMER_CONVERTED" && event.customerId).map((event) => event.customerId)).size;
-  const openOpportunities = data.opportunities.filter((opportunity) => !["CONVERTED", "DUPLICATE", "INVALID", "LOST", "DO_NOT_CONTACT"].includes(opportunity.status)).length;
-  const leadAttention = data.leads.filter((lead) => !["CONVERTED", "LOST"].includes(lead.status)).length;
+  const { qualified, converted, netRevenue, customers, openOpportunities, leadAttention } = agg;
 
   return {
     opportunities: data.opportunities.length,
@@ -264,8 +284,8 @@ function buildMetrics(data: ProductionData) {
     revenueEvents: data.revenueEvents.length,
     openOpportunities,
     leadAttention,
-    qualificationRate: data.opportunities.length ? Number(((qualified / data.opportunities.length) * 100).toFixed(1)) : 0,
-    conversionRate: qualified ? Number(((converted / qualified) * 100).toFixed(1)) : 0,
+    qualificationRate: agg.qualificationRate,
+    conversionRate: agg.conversionRate,
     statusCounts,
     leadStatusCounts,
     priority: [...data.opportunities].sort((a, b) => b.score - a.score).filter((opportunity) => !["CONVERTED", "DUPLICATE", "INVALID", "LOST", "DO_NOT_CONTACT"].includes(opportunity.status)).slice(0, 3),
@@ -278,26 +298,26 @@ function money(value: number, currency: string) {
 }
 
 function NavItem({ href, label, active = false }: { href: string; label: string; active?: boolean }) {
-  return <Link href={href} className={`block rounded-xl px-3 py-2.5 text-sm transition ${active ? "bg-white/[0.08] font-semibold text-white" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200"}`}>{label}</Link>;
+  return <Link href={href} className={`block rounded-xl px-3 py-2.5 text-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${active ? "bg-white/[0.08] font-semibold text-white" : "text-zinc-500 hover:bg-white/[0.04] hover:text-zinc-200"}`}>{label}</Link>;
 }
 
 function StatusPill({ label, value, tone }: { label: string; value: string; tone: "emerald" | "amber" | "zinc" }) {
   const tones = { emerald: "border-emerald-400/20 bg-emerald-400/[0.06] text-emerald-300", amber: "border-amber-400/20 bg-amber-400/[0.06] text-amber-300", zinc: "border-white/10 bg-white/[0.03] text-zinc-400" };
-  return <span className={`rounded-full border px-3 py-1.5 ${tones[tone]}`}><span className="text-zinc-600">{label}: </span>{value}</span>;
+  return <span className={`rounded-full border px-3 py-1.5 ${tones[tone]}`}><span className="text-zinc-400">{label}: </span>{value}</span>;
 }
 
 function ActionCard({ step, title, detail, href }: { step: string; title: string; detail: string; href: string }) {
-  return <Link href={href} className="group rounded-2xl border border-white/[0.07] bg-black/10 p-4 transition hover:border-white/15 hover:bg-white/[0.035]"><span className="text-[10px] font-medium tracking-[0.18em] text-zinc-700">{step}</span><h3 className="mt-2 font-medium text-zinc-200 group-hover:text-white">{title}</h3><p className="mt-1 text-xs leading-5 text-zinc-600">{detail}</p><span className="mt-3 inline-flex text-xs font-semibold text-zinc-500 group-hover:text-zinc-300">Open →</span></Link>;
+  return <Link href={href} className="group rounded-2xl border border-white/[0.07] bg-black/10 p-4 transition hover:border-white/15 hover:bg-white/[0.035]"><span className="text-[10px] font-medium tracking-[0.18em] text-zinc-400">{step}</span><h3 className="mt-2 font-medium text-zinc-200 group-hover:text-white">{title}</h3><p className="mt-1 text-xs leading-5 text-zinc-400">{detail}</p><span className="mt-3 inline-flex text-xs font-semibold text-zinc-500 group-hover:text-zinc-300">Open →</span></Link>;
 }
 
 function MetricCard({ label, value, detail, emphasis = false }: { label: string; value: string | number; detail: string; emphasis?: boolean }) {
-  return <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><p className="text-sm text-zinc-500">{label}</p><p className={`mt-4 text-3xl font-semibold tracking-tight ${emphasis ? "text-orange-300" : "text-zinc-100"}`}>{value}</p><p className="mt-2 text-xs text-zinc-600">{detail}</p></div>;
+  return <div className="rounded-2xl border border-white/10 bg-white/[0.025] p-5"><p className="text-sm text-zinc-500">{label}</p><p className={`mt-4 text-3xl font-semibold tracking-tight ${emphasis ? "text-orange-300" : "text-zinc-100"}`}>{value}</p><p className="mt-2 text-xs text-zinc-400">{detail}</p></div>;
 }
 
 function Signal({ label, value }: { label: string; value: string }) {
-  return <div className="rounded-2xl border border-white/[0.07] bg-black/10 p-4"><p className="text-[11px] text-zinc-600">{label}</p><p className="mt-1 text-xl font-semibold text-zinc-200">{value}</p></div>;
+  return <div className="rounded-2xl border border-white/[0.07] bg-black/10 p-4"><p className="text-[11px] text-zinc-400">{label}</p><p className="mt-1 text-xl font-semibold text-zinc-200">{value}</p></div>;
 }
 
 function ActivityRow({ title, detail }: { title: string; detail: string }) {
-  return <div className="flex items-start gap-3 border-b border-white/[0.06] pb-4 last:border-0 last:pb-0"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-500" /><div><p className="text-sm font-medium capitalize text-zinc-300">{title}</p><p className="mt-1 text-xs text-zinc-600">{detail}</p></div></div>;
+  return <div className="flex items-start gap-3 border-b border-white/[0.06] pb-4 last:border-0 last:pb-0"><span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-zinc-500" /><div><p className="text-sm font-medium capitalize text-zinc-300">{title}</p><p className="mt-1 text-xs text-zinc-400">{detail}</p></div></div>;
 }

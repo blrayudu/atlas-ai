@@ -41,7 +41,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
   const profile = await getCustomerProfileForBusiness(business.id).catch(() => null);
   const draft = generateOutreachDraft({ profile: profile ?? {}, lead, opportunity, tone,
-    senderName: typeof body?.senderName === "string" ? body.senderName : "" });
+    senderName: typeof body?.senderName === "string" && body.senderName.trim() ? body.senderName : (business.business_name ?? "") });
   const { data, error } = await supabase.from("outreach_drafts").insert({
     business_id: business.id, lead_id: id, opportunity_id: lead.opportunity_id,
     tone: draft.tone, channel, subject: draft.subject, body: draft.body, status: "DRAFT",

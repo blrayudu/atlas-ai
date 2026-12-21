@@ -127,6 +127,7 @@ export default function DashboardPage() {
             <NavItem href="/dashboard" label="Command center" active />
             <NavItem href="/opportunities" label="Opportunities" />
             <NavItem href="/leads" label="Leads" />
+            <NavItem href="/buyers" label="Buyer watchlist" />
             <NavItem href="/conversations" label="Conversations" />
             <NavItem href="/appointments" label="Appointments" />
             <NavItem href="/revenue" label="Revenue" />

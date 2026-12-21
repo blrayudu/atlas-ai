@@ -19,6 +19,8 @@ export function OpportunityProfile({ businessId }: { businessId: string }) {
   const [error, setError] = useState("");
 
   useEffect(() => {
+    // localStorage is only available after mount; load the saved profile once hydrated.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setProfile(getCustomerProfile(businessId));
     setReady(true);
   }, [businessId]);
@@ -108,7 +110,7 @@ export function OpportunityProfile({ businessId }: { businessId: string }) {
             </div>
           </div>
 
-          <TextArea label="Portfolio or proof-of-work links" value={profile.portfolioUrls.join("\n")} onChange={(value) => update("portfolioUrls", value.split(/[\n,;]+))} placeholder={"https://yourportfolio.example\nhttps://example.com/case-study"} />
+          <TextArea label="Portfolio or proof-of-work links" value={profile.portfolioUrls.join("\n")} onChange={(value) => update("portfolioUrls", value.split(/[\n,;]+/))} placeholder={"https://yourportfolio.example\nhttps://example.com/case-study"} />
 
           {(error || message) && (
             <div className={`rounded-2xl border px-4 py-3 text-sm ${error ? "border-red-400/20 bg-red-400/[0.04] text-red-300" : "border-emerald-400/20 bg-emerald-400/[0.04] text-emerald-300"}`} role="status">
